@@ -1,0 +1,40 @@
+# 평일 미국장 마감 뒤에 검색기와 흐름 계산을 돌려서 data/ 폴더에 저장해요.
+# 22:30 UTC = 한국 시간 다음 날 아침 7시 30분 (화~토)
+name: daily-r5
+
+on:
+  schedule:
+    - cron: "30 22 * * 1-5"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daily-r5
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: 흐름 계산 (flow.json)
+        run: python scripts/r5_flow.py --out data/flow.json
+      - name: 검색기 (scan.json)
+        run: python scripts/r5_screener.py --out data/scan.json
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+      - name: 결과 저장
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/flow.json data/scan.json
+          git diff --cached --quiet || git commit -m "data: $(date -u +%Y-%m-%d) 자동 실행 결과"
+          git push

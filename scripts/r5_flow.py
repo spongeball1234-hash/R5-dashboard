@@ -1,0 +1,282 @@
+# -*- coding: utf-8 -*-
+"""R5 대시보드 '흐름' 탭 계산기
+1) 매크로: 나스닥 100과 미 10년물 금리·달러 지수·금·유가를 겹쳐 볼 주봉 자료,
+   지금(최근 4주)과 비슷했던 과거에 나스닥 100이 1·4·12주 뒤 어땠는지 기록, 상관관계.
+2) 섹터: S&P 500 11개 섹터 ETF의 오늘·1주·1달 수익률, S&P 500 대비 강도, 순환 위치,
+   섹터별 1년 차트(50·200일선, 52주 신고가 날, 52주·사상 최고가와의 거리). 종가는 배당을 반영한 값이에요.
+3) 시장 폭: 나스닥 100 종목 중 200일선·50일선 위 비율, 52주 신고가·신저가 수.
+4) 가격대 보드: QQQ·TQQQ의 52주 최고가, 직전 고점·저점, 50·200일선으로 고른 지지·저항.
+결과를 flow.json 으로 저장해요. 대시보드 '흐름' 탭의 [결과 불러오기]에서 이 파일을 고르면
+흐름 탭과 함께 시장 탭의 '시장 폭', 계산기 탭의 '가격대 보드'도 바뀌어요.
+
+설치:  pip install yfinance pandas numpy lxml
+실행:  python r5_flow.py
+"""
+import argparse, json, math, sys, datetime as dt
+import numpy as np, pandas as pd
+
+# ---------- 기준 숫자 (여기만 바꾸면 돼요) ----------
+P = dict(
+    look=4,            # '지금 상황'을 볼 기간(주)
+    ahead=[1, 4, 12],  # 몇 주 뒤 나스닥 100을 볼지
+    gap=8,             # 비슷한 때가 이 주 수보다 가까이 붙어 있으면 한 번으로 셈
+    corr_weeks=156,    # 같이 움직임(상관)을 볼 기간: 3년
+    hist_from='2006-01-01',
+    chart_days=260,    # 섹터 차트에 보일 날 수(약 1년)
+    # 상승/하락으로 볼 최근 4주 변화 크기. 이보다 작으면 '보합'
+    th=dict(rate=0.15, usd=1.0, gold=2.0, oil=5.0),
+)
+MACRO = [('ndx', '^NDX', '나스닥 100'), ('rate', '^TNX', '미 10년물 금리'),
+         ('usd', 'DX-Y.NYB', '달러 지수'), ('gold', 'GC=F', '금'), ('oil', 'CL=F', 'WTI 유가')]
+SECTORS = [('XLK', '기술'), ('XLC', '통신서비스'), ('XLY', '경기소비재'), ('XLF', '금융'),
+           ('XLI', '산업재'), ('XLV', '헬스케어'), ('XLP', '필수소비재'), ('XLE', '에너지'),
+           ('XLB', '소재'), ('XLU', '유틸리티'), ('XLRE', '부동산')]
+BENCH = 'SPY'
+
+def load(tickers, period):
+    import yfinance as yf
+    df = yf.download(tickers, period=period, interval='1d', auto_adjust=True,
+                     group_by='ticker', progress=False, threads=True)
+    out = {}
+    for t in tickers:
+        try:
+            s = (df[t] if len(tickers) > 1 else df)['Close'].dropna()
+            if len(s) > 60:
+                out[t] = s
+        except Exception:
+            pass
+    return out
+
+def r(x, n=2):
+    if x is None: return None
+    x = float(x)
+    return None if math.isnan(x) or math.isinf(x) else round(x, n)
+
+def chg(k, s, n):
+    """n주 변화: 금리는 %p 차이, 나머지는 % 변화"""
+    return s - s.shift(n) if k == 'rate' else (s / s.shift(n) - 1) * 100
+
+def state(k, v):
+    t = P['th'][k]
+    return None if pd.isna(v) else ('up' if v >= t else 'down' if v <= -t else 'flat')
+
+def episodes(idx):
+    """붙어 있는 주들을 한 번으로 묶은 횟수"""
+    n, last = 0, None
+    for d in idx:
+        if last is None or (d - last).days > P['gap'] * 7:
+            n += 1
+        last = d
+    return n
+
+def stats(fw, mask):
+    out = {}
+    for h in P['ahead']:
+        v = fw[h][mask].dropna()
+        out[str(h)] = dict(avg=r(v.mean()), med=r(v.median()), up=r((v > 0).mean() * 100, 0) if len(v) else None,
+                           n=int(len(v)), ep=episodes(v.index))
+    return out
+
+def macro(data):
+    w = pd.DataFrame({k: data[t].resample('W-FRI').last() for k, t, _ in MACRO if t in data}).dropna()
+    w = w[w.index >= P['hist_from']]
+    keys = [k for k, _, _ in MACRO if k != 'ndx' and k in w]
+    look = P['look']
+    ch = {k: chg(k, w[k], look) for k in keys}
+    st = pd.DataFrame({k: ch[k].map(lambda v, k=k: state(k, v)) for k in keys})
+    fw = {h: (w['ndx'].shift(-h) / w['ndx'] - 1) * 100 for h in P['ahead']}
+    now = st.iloc[-1]
+    past = st.index[:-max(P['ahead'])]          # 앞날이 다 나온 주만
+    base = pd.Series(True, index=st.index).loc[past]
+    all_same = (st.loc[past] == now).all(axis=1)
+    res = dict(
+        now={k: dict(v=r(ch[k].iloc[-1]), st=now[k]) for k in keys},
+        all=dict(match=stats(fw, all_same.reindex(st.index, fill_value=False)),
+                 base=stats(fw, base.reindex(st.index, fill_value=False))),
+        each={k: stats(fw, (st[k] == now[k]).reindex(st.index, fill_value=False) & st.index.isin(past)) for k in keys},
+    )
+    # 같이 움직임: 최근 3년 주간 변화끼리 상관 / 앞서 움직임: 이 요인의 4주 변화와 나스닥 '다음' 4주 수익률 상관
+    wr = pd.DataFrame({k: chg(k, w[k], 1) if k != 'ndx' else (w[k].pct_change() * 100) for k in ['ndx'] + keys})
+    recent = wr.iloc[-P['corr_weeks']:]
+    lead = {}
+    for k in keys:
+        lead[k] = r(pd.concat([ch[k], fw[4]], axis=1).dropna().corr().iloc[0, 1])
+    res['corr'] = {k: dict(same=r(recent['ndx'].corr(recent[k])), lead=lead[k]) for k in keys}
+    # 겹쳐 보기용 주봉 (최근 10년)
+    ov = w.iloc[-521:]
+    res['dates'] = [d.strftime('%Y-%m-%d') for d in ov.index]
+    res['series'] = {k: [r(v, 4) for v in ov[k].tolist()] for k in ['ndx'] + keys}
+    res['last'] = {k: r(w[k].iloc[-1], 2) for k in ['ndx'] + keys}
+    return res
+
+def ret(x, n):
+    return (x.iloc[-1] / x.iloc[-1 - n] - 1) * 100
+
+def sector(data):
+    b = data[BENCH]
+    rows = []
+    for t, name in SECTORS:
+        if t not in data: continue
+        s = data[t].reindex(b.index).ffill()
+        rs = (s / b).resample('W-FRI').last().dropna()
+        ratio = 100 * rs / rs.rolling(13).mean()
+        mom = 100 * ratio / ratio.shift(4)
+        tail = [[r(x, 2), r(y, 2)] for x, y in zip(ratio.iloc[-5:], mom.iloc[-5:])]
+        x, y = ratio.iloc[-1], mom.iloc[-1]
+        q = 'lead' if x >= 100 and y >= 100 else 'weak' if x >= 100 else 'lag' if y < 100 else 'impr'
+        row = dict(t=t, name=name, d1=r(ret(s, 1)), w1=r(ret(s, 5)), m1=r(ret(s, 21)),
+                   rel=r(ret(s, 21) - ret(b, 21)), x=r(x), y=r(y), q=q, tail=tail)
+        row.update(chart(data[t], b.index[-P['chart_days']:]))
+        rows.append(row)
+    n = P['chart_days']
+    return dict(bench=dict(t=BENCH, d1=r(ret(b, 1)), w1=r(ret(b, 5)), m1=r(ret(b, 21))),
+                dates=[d.strftime('%Y-%m-%d') for d in b.index[-n:]], rows=rows)
+
+def chart(raw, days):
+    """섹터 한 개의 차트 자료: 최근 1년 종가, 50·200일선, 52주 신고가 표시, 고점과의 거리."""
+    s = raw.dropna()
+    m50, m200 = s.rolling(50).mean(), s.rolling(200).mean()
+    hi52 = s.rolling(252, min_periods=60).max()
+    newhi = s >= hi52.shift(1)          # 그날 종가가 직전 52주 최고 종가 이상
+    on = lambda x: x.reindex(days).ffill()   # S&P 500과 같은 날짜에 맞춤
+    w = on(s)
+    nh = [i for i, v in enumerate(on(newhi.astype(float)).tolist()) if v == 1]
+    last, h52, ath = s.iloc[-1], hi52.iloc[-1], s.max()
+    days_hi = int(np.argmax(s.iloc[-252:].values[::-1]))   # 52주 최고 종가가 며칠 전(거래일)
+    a50 = None if pd.isna(m50.iloc[-1]) else bool(last >= m50.iloc[-1])
+    a200 = None if pd.isna(m200.iloc[-1]) else bool(last >= m200.iloc[-1])
+    return dict(c=[r(v) for v in w], m50=[r(v) for v in on(m50)], m200=[r(v) for v in on(m200)],
+                nh=nh, last=r(last), hi52=r(h52), ath=r(ath), dhi=r((last / h52 - 1) * 100),
+                dath=r((last / ath - 1) * 100), dhd=days_hi, a50=a50, a200=a200,
+                d50=None if a50 is None else r((last / m50.iloc[-1] - 1) * 100),
+                d200=None if a200 is None else r((last / m200.iloc[-1] - 1) * 100),
+                full=bool(len(s) >= 2520))
+
+
+# ---------- 시장 폭 (나스닥 100) ----------
+# 위키백과 목록을 못 읽으면 아래 목록을 써요. 지수 구성은 바뀌니 가끔 고쳐 주세요.
+NDX_FALLBACK = ('AAPL MSFT NVDA AMZN GOOGL GOOG META AVGO TSLA COST NFLX AMD PEP ADBE CSCO TMUS INTU QCOM TXN AMGN '
+                'ISRG CMCSA HON BKNG AMAT VRTX ADP PANW GILD SBUX MU ADI LRCX MELI REGN KLAC MDLZ PYPL SNPS CDNS '
+                'INTC CRWD MAR CTAS ASML ORLY CEG MRVL FTNT ABNB CSX DASH WDAY PCAR ADSK ROP NXPI MNST CPRT CHTR '
+                'AEP PAYX ROST TTD FAST KDP ODFL EA BKR VRSK EXC CTSH XEL GEHC LULU KHC CCEP DDOG FANG IDXX AZN '
+                'ON TEAM CSGP ZS ANSS DXCM BIIB TTWO MDB WBD ARM APP PLTR SHOP MSTR AXON LIN PDD').split()
+
+def ndx_members():
+    try:
+        import io, urllib.request
+        req = urllib.request.Request('https://en.wikipedia.org/wiki/Nasdaq-100', headers={'User-Agent': 'Mozilla/5.0'})
+        html = urllib.request.urlopen(req, timeout=20).read().decode('utf-8')
+        for t in pd.read_html(io.StringIO(html)):
+            for col in ('Ticker', 'Symbol'):
+                if col in t.columns and 90 <= len(t) <= 110:
+                    return [str(x).replace('.', '-') for x in t[col]]
+    except Exception:
+        pass
+    return NDX_FALLBACK
+
+def breadth(stocks, ndx):
+    n = P['chart_days']
+    px = pd.DataFrame(stocks).sort_index().ffill(limit=3)
+    a200 = (px > px.rolling(200).mean()) & px.rolling(200).mean().notna()
+    a50 = (px > px.rolling(50).mean()) & px.rolling(50).mean().notna()
+    hi = px >= px.rolling(252, min_periods=200).max()
+    lo = px <= px.rolling(252, min_periods=200).min()
+    ok200 = px.rolling(200).mean().notna().sum(axis=1).replace(0, np.nan)
+    ok50 = px.rolling(50).mean().notna().sum(axis=1).replace(0, np.nan)
+    p200 = (a200.sum(axis=1) / ok200 * 100).iloc[-n:]
+    p50 = (a50.sum(axis=1) / ok50 * 100).iloc[-n:]
+    days = p200.index
+    nd = ndx.reindex(days).ffill()
+    return dict(dates=[d.strftime('%Y-%m-%d') for d in days], ndx=[r(v) for v in nd],
+                p200=[r(v, 1) for v in p200], p50=[r(v, 1) for v in p50],
+                nh=[int(v) for v in hi.sum(axis=1).iloc[-n:]], nl=[int(v) for v in lo.sum(axis=1).iloc[-n:]],
+                count=int(px.shape[1]))
+
+# ---------- 가격대 보드 (QQQ · TQQQ) ----------
+def swings(s, k=5, look=130):
+    w = s.iloc[-look:]
+    hs, ls = [], []
+    for i in range(k, len(w) - k):
+        seg = w.iloc[i - k:i + k + 1]
+        if w.iloc[i] == seg.max(): hs.append((w.index[i], w.iloc[i]))
+        if w.iloc[i] == seg.min(): ls.append((w.index[i], w.iloc[i]))
+    return hs, ls
+
+def levels(s):
+    s = s.dropna(); last = s.iloc[-1]
+    m50, m200 = s.rolling(50).mean().iloc[-1], s.rolling(200).mean().iloc[-1]
+    hi52 = s.iloc[-252:].max()
+    hs, ls = swings(s)
+    md = lambda d: f'{d.month}월 {d.day}일'
+    cand = [(hi52, '52주 최고가'), (m50, '50일선'), (m200, '200일선')]
+    cand += [(v, f'직전 고점 ({md(d)})') for d, v in hs] + [(v, f'직전 저점 ({md(d)})') for d, v in ls]
+    cand = [(float(v), why) for v, why in cand if not pd.isna(v)]
+    up = sorted([c for c in cand if c[0] > last * 1.002], key=lambda c: c[0])
+    dn = sorted([c for c in cand if c[0] < last * 0.998], key=lambda c: -c[0])
+    def thin(lst):   # 1% 안에 붙은 선은 하나로
+        out = []
+        for v, why in lst:
+            if all(abs(v / o[0] - 1) > 0.01 for o in out): out.append((v, why))
+        return out
+    up, dn = thin(up)[:2], thin(dn)[:3]
+    # 50일선·200일선·52주 최고가는 너무 멀지 않으면(25% 안) 꼭 보여 줘요
+    for v, why in cand:
+        if why in ('50일선', '200일선', '52주 최고가') and abs(v / last - 1) < 0.25:
+            lst, n = (up, 2) if v > last * 1.002 else (dn, 3) if v < last * 0.998 else (None, 0)
+            if lst is None or any(w == why for _, w in lst): continue
+            near = [i for i, (o, w) in enumerate(lst) if abs(o / v - 1) <= 0.01]
+            if near: lst[near[0]] = (v, why)
+            elif len(lst) < n: lst.append((v, why))
+            else:
+                j = max((i for i, (_, w) in enumerate(lst) if w not in ('50일선', '200일선', '52주 최고가')), default=None)
+                if j is not None: lst[j] = (v, why)
+    up.sort(key=lambda c: c[0]); dn.sort(key=lambda c: -c[0])
+    return dict(last=r(last), chg=r((last / s.iloc[-2] - 1) * 100), ma50=r(m50), ma200=r(m200), hi52=r(hi52),
+                res=[dict(v=r(v), why=w) for v, w in up], sup=[dict(v=r(v), why=w) for v, w in dn],
+                date=s.index[-1].strftime('%Y-%m-%d'))
+
+def build(mdata, sdata, xdata=None):
+    asof = max(s.index[-1] for s in mdata.values()).strftime('%Y-%m-%d')
+    return dict(kind='r5-flow', v=1, sample=False, asof=asof,
+                made=dt.datetime.now().strftime('%Y-%m-%d %H:%M'), params=P,
+                macro=macro(mdata), sector=sector(sdata), extra=extra_part(mdata, xdata or {}))
+
+def extra_part(mdata, x):
+    out = {}
+    try:
+        if x.get('stocks') and '^NDX' in mdata: out['breadth'] = breadth(x['stocks'], mdata['^NDX'])
+    except Exception as e:
+        print('시장 폭 계산을 건너뛰었어요:', e, file=sys.stderr)
+    lv = {}
+    for t in ('QQQ', 'TQQQ'):
+        if t in x.get('etf', {}): lv[t] = levels(x['etf'][t])
+    if lv: out['levels'] = lv
+    return out
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--out', default='flow.json')
+    a = ap.parse_args()
+    mdata = load([t for _, t, _ in MACRO], 'max')
+    sdata = load([t for t, _ in SECTORS] + [BENCH], 'max')  # 사상 최고가를 보려고 전체 기간
+    if '^NDX' not in mdata or BENCH not in sdata:
+        print('시세를 못 받아왔어요. 인터넷 연결을 확인해 주세요.', file=sys.stderr); sys.exit(1)
+    members = ndx_members()
+    xdata = dict(stocks=load(members, '2y'), etf=load(['QQQ', 'TQQQ'], '2y'))
+    res = build(mdata, sdata, xdata)
+    with open(a.out, 'w', encoding='utf-8') as f:
+        json.dump(res, f, ensure_ascii=False, separators=(',', ':'))
+    m = res['macro']
+    print(f"{res['asof']} 기준 -> {a.out}")
+    print('지금 상황:', ', '.join(f"{k} {v['st']} ({v['v']})" for k, v in m['now'].items()))
+    for h, s in m['all']['match'].items():
+        print(f"  모두 같았던 때 {h}주 뒤: 평균 {s['avg']}%, 오른 비율 {s['up']}%, {s['ep']}번")
+    print('섹터:', ', '.join(f"{x['name']} {x['q']}" for x in res['sector']['rows']))
+    ex = res['extra']
+    if 'breadth' in ex:
+        b = ex['breadth']; print(f"시장 폭: {b['count']}종목, 200일선 위 {b['p200'][-1]}%, 50일선 위 {b['p50'][-1]}%, 신고가 {b['nh'][-1]} / 신저가 {b['nl'][-1]}")
+    for t, v in ex.get('levels', {}).items():
+        print(f"{t} {v['last']}: 저항 {[x['v'] for x in v['res']]}, 지지 {[x['v'] for x in v['sup']]}")
+
+if __name__ == '__main__':
+    main()

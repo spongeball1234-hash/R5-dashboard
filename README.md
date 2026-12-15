@@ -1,0 +1,20 @@
+# R5 주식 대시보드 자동 실행
+
+평일 아침 7시 30분(한국 시간)에 깃허브가 두 프로그램을 돌려서 `data/` 폴더에 결과를 저장해요.
+
+- `scripts/r5_flow.py` → `data/flow.json` : 흐름 탭(매크로 겹쳐 보기, 섹터), 시장 폭, QQQ·TQQQ 가격대 보드
+- `scripts/r5_screener.py` → `data/scan.json` : 검색 탭
+
+대시보드(`index.html`)는 열릴 때 같은 자리의 `data/flow.json`, `data/scan.json` 을 찾아서 있으면 바로 보여 줘요.
+
+## 처음 한 번 할 일
+
+1. 이 폴더 내용을 새 저장소에 올려요.
+2. 저장소의 Actions 탭에서 `daily-r5` 를 고르고 Run workflow 로 한 번 돌려 봐요.
+3. (선택) 디스코드로도 받으려면 Settings → Secrets and variables → Actions 에 `DISCORD_WEBHOOK_URL` 을 넣어요.
+4. (선택) 대시보드를 깃허브 페이지로 열려면 Settings → Pages 에서 main 브랜치의 / (root) 를 골라요. 무료 계정은 공개 저장소에서만 돼요.
+
+## 바꾸고 싶을 때
+
+- 실행 시각: `.github/workflows/daily.yml` 의 `cron` 줄 (UTC 기준)
+- 검색 조건: `scripts/r5_screener.py` 맨 위 `P` 숫자들
