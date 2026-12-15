@@ -39,13 +39,20 @@ def nasdaq100():
                             headers={'User-Agent': 'r5-screener'}, timeout=20).text
         import io
         for t in pd.read_html(io.StringIO(html)):
-            for c in ('Ticker', 'Symbol'):
-                if c in t.columns and len(t) > 90:
-                    names = t['Company'] if 'Company' in t.columns else t[c]
-                    return dict(zip(t[c].astype(str).str.replace('.', '-'), names.astype(str)))
+            tk = [c for c in t.columns if 'Ticker' in str(c) or 'Symbol' in str(c)]
+            if tk and 90 <= len(t) <= 110:
+                co = [c for c in t.columns if 'Company' in str(c)]
+                names = t[co[0]] if co else t[tk[0]]
+                return dict(zip(t[tk[0]].astype(str).str.replace('.', '-'), names.astype(str)))
+        print('나스닥 100 표를 못 찾았어요. 저장된 목록을 써요.', file=sys.stderr)
     except Exception as e:
-        print('나스닥 100 목록을 못 받아왔어요:', e, file=sys.stderr)
-    return {}
+        print('나스닥 100 목록을 못 받아왔어요. 저장된 목록을 써요:', e, file=sys.stderr)
+    try:
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        from r5_flow import NDX_FALLBACK
+        return {t: t for t in NDX_FALLBACK}
+    except Exception:
+        return {}
 
 def load(tickers):
     import yfinance as yf

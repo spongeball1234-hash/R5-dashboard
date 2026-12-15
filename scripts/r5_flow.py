@@ -176,9 +176,10 @@ def ndx_members():
         req = urllib.request.Request('https://en.wikipedia.org/wiki/Nasdaq-100', headers={'User-Agent': 'Mozilla/5.0'})
         html = urllib.request.urlopen(req, timeout=20).read().decode('utf-8')
         for t in pd.read_html(io.StringIO(html)):
-            for col in ('Ticker', 'Symbol'):
-                if col in t.columns and 90 <= len(t) <= 110:
-                    return [str(x).replace('.', '-') for x in t[col]]
+            tk = [c for c in t.columns if 'Ticker' in str(c) or 'Symbol' in str(c)]
+            if tk and 90 <= len(t) <= 110:
+                return [str(x).replace('.', '-') for x in t[tk[0]]]
+        print('나스닥 100 표를 못 찾아서 저장된 목록을 써요.', file=sys.stderr)
     except Exception:
         pass
     return NDX_FALLBACK
