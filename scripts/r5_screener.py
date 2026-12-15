@@ -37,7 +37,8 @@ def nasdaq100():
         import requests
         html = requests.get('https://en.wikipedia.org/wiki/Nasdaq-100',
                             headers={'User-Agent': 'r5-screener'}, timeout=20).text
-        for t in pd.read_html(html):
+        import io
+        for t in pd.read_html(io.StringIO(html)):
             for c in ('Ticker', 'Symbol'):
                 if c in t.columns and len(t) > 90:
                     names = t['Company'] if 'Company' in t.columns else t[c]
@@ -51,12 +52,22 @@ def load(tickers):
     df = yf.download(tickers, period='2y', interval='1d', auto_adjust=True,
                      group_by='ticker', progress=False, threads=True)
     out = {}
-    for t in tickers:
+    def take(t, d):
         try:
-            d = df[t] if len(tickers) > 1 else df
             d = d.dropna(subset=['Close'])
             if len(d) > 260:
                 out[t] = d[['Open', 'High', 'Low', 'Close', 'Volume']].copy()
+        except Exception:
+            pass
+    for t in tickers:
+        try:
+            take(t, df[t] if len(tickers) > 1 else df)
+        except Exception:
+            pass
+    # 한꺼번에 받다가 빠진 종목은 하나씩 다시 받아요
+    for t in [t for t in tickers if t not in out]:
+        try:
+            take(t, yf.download(t, period='2y', interval='1d', auto_adjust=True, progress=False, threads=False, multi_level_index=False))
         except Exception:
             pass
     return out

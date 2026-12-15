@@ -45,6 +45,15 @@ def load(tickers, period):
                 out[t] = s
         except Exception:
             pass
+    # 한꺼번에 받다가 빠진 종목은 하나씩 다시 받아요
+    for t in [t for t in tickers if t not in out]:
+        try:
+            s = yf.download(t, period=period, interval='1d', auto_adjust=True, progress=False,
+                            threads=False, multi_level_index=False)['Close'].dropna()
+            if len(s) > 60:
+                out[t] = s
+        except Exception:
+            pass
     return out
 
 def r(x, n=2):
