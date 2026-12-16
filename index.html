@@ -551,7 +551,7 @@ nav.tb .wrap{gap:2px}
      <div class="lvkey" id="lvkey"></div>
      <ul class="lvlg" id="lvlg"></ul>
      <div class="x2" id="lvx"></div>
-     <p class="lbl" style="margin:10px 0 0">빨간 점선은 저항, 파란 점선은 지지예요. 선은 52주 최고가, 직전 고점과 저점, 50일선과 200일선에서 골라요. 아래 숫자는 지금 가격에서 그 선까지의 거리예요. 계산기 탭의 손절가·목표가에 옮겨 쓰면 돼요.</p>
+     <p class="lbl" style="margin:10px 0 0">빨간 점선은 저항, 파란 점선은 지지예요. 선은 52주 최고가와 최저가, 직전 고점과 저점, 50일선과 200일선에서 골라요. 아래 숫자는 지금 가격에서 그 선까지의 거리예요. 계산기 탭의 손절가·목표가에 옮겨 쓰면 돼요.</p>
      <div class="xsmp" id="lvsmp" hidden>지금 보이는 숫자는 예시 값이에요. 흐름 탭에서 PC 흐름 프로그램의 결과 파일을 불러오면 실제 값으로 바뀌어요.</div>
     </li>
    </ul>
@@ -2105,6 +2105,7 @@ function lvRender(){
   s.res.slice().reverse().forEach((r,i,a)=>row('res','저항 '+(a.length-i),r.why,r.v));
   s.sup.forEach((r,i)=>row('sup','지지 '+(i+1),r.why,r.v));
   if(!s.res.length){const li=e('li','res',null,ul);e('b',null,'저항',li);e('span',null,'위에 선이 없어요. 52주 최고가 근처예요.',li)}
+  if(!s.sup.length){const li=e('li','sup',null,ul);e('b',null,'지지',li);e('span',null,'아래에 선이 없어요. 52주 최저가 근처예요.',li)}
   const x=$('lvx');x.textContent='';
   const r1=s.res[0],s1=s.sup[0];
   if(r1&&s1){const pos=Math.round((s.last-s1.v)/(r1.v-s1.v)*100),d=e('div',null,null,x);e('small',null,'지지 1과 저항 1 사이',d);e('b',null,'아래에서 '+pos+'%',d);e('small',null,pos<30?'지지선에 가까워요':pos>70?'저항선에 가까워요':'가운데쯤이에요',d)}

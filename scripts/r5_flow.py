@@ -222,10 +222,10 @@ def swings(s, k=5, look=130):
 def levels(s):
     s = s.dropna(); last = s.iloc[-1]
     m50, m200 = s.rolling(50).mean().iloc[-1], s.rolling(200).mean().iloc[-1]
-    hi52 = s.iloc[-252:].max()
+    hi52, lo52 = s.iloc[-252:].max(), s.iloc[-252:].min()
     hs, ls = swings(s)
     md = lambda d: f'{d.month}월 {d.day}일'
-    cand = [(hi52, '52주 최고가'), (m50, '50일선'), (m200, '200일선')]
+    cand = [(hi52, '52주 최고가'), (lo52, '52주 최저가'), (m50, '50일선'), (m200, '200일선')]
     cand += [(v, f'직전 고점 ({md(d)})') for d, v in hs] + [(v, f'직전 저점 ({md(d)})') for d, v in ls]
     cand = [(float(v), why) for v, why in cand if not pd.isna(v)]
     up = sorted([c for c in cand if c[0] > last * 1.002], key=lambda c: c[0])
@@ -247,6 +247,9 @@ def levels(s):
             else:
                 j = max((i for i, (_, w) in enumerate(lst) if w not in ('50일선', '200일선', '52주 최고가')), default=None)
                 if j is not None: lst[j] = (v, why)
+                else:   # 꼭 보여 줄 선끼리 자리가 모자라면 지금 가격에서 가장 먼 선을 빼요
+                    far = max(range(len(lst)), key=lambda i: abs(lst[i][0] / last - 1))
+                    if abs(v / last - 1) < abs(lst[far][0] / last - 1): lst[far] = (v, why)
     up.sort(key=lambda c: c[0]); dn.sort(key=lambda c: -c[0])
     # 가격대 차트용: 최근 130거래일 종가와 50·200일선
     N = 130; a50, a200 = s.rolling(50).mean(), s.rolling(200).mean()
