@@ -19,10 +19,10 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install yfinance pandas numpy matplotlib lxml
-      - name: 기준 먼저 정한 찾기 12
+      - name: 찾기 12 참고 확인
         working-directory: strategy-v2
         continue-on-error: true
-        run: python hunt12.py 2>&1 | tee log_hunt12.txt
+        run: python hunt12_check.py 2>&1 | tee log_hunt12_check.txt
       - name: 결과를 이 임시 브랜치에 저장
         run: |
           git config user.name "github-actions[bot]"
