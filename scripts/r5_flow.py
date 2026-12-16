@@ -270,7 +270,7 @@ def extra_part(mdata, x):
     except Exception as e:
         print('시장 폭 계산을 건너뛰었어요:', e, file=sys.stderr)
     lv = {}
-    for t in ('QQQ', 'TQQQ'):
+    for t in ('QQQ', 'TQQQ', 'SPY', 'SOXX'):
         if t in x.get('etf', {}): lv[t] = levels(x['etf'][t])
     if lv: out['levels'] = lv
     return out
@@ -284,7 +284,7 @@ def main():
     if '^NDX' not in mdata or BENCH not in sdata:
         print('시세를 못 받아왔어요. 인터넷 연결을 확인해 주세요.', file=sys.stderr); sys.exit(1)
     members = ndx_members()
-    xdata = dict(stocks=load(members, '2y'), etf=load(['QQQ', 'TQQQ'], '2y'))
+    xdata = dict(stocks=load(members, '2y'), etf=load(['QQQ', 'TQQQ', 'SPY', 'SOXX'], '2y'))
     res = build(mdata, sdata, xdata)
     with open(a.out, 'w', encoding='utf-8') as f:
         json.dump(res, f, ensure_ascii=False, separators=(',', ':'))

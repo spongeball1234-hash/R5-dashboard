@@ -454,6 +454,7 @@ nav.tb .wrap{gap:2px}
 .xb .lvt{display:flex;justify-content:space-between;align-items:baseline;margin-top:12px}.xb .lvt b{font-size:19px}.xb .lvt .num{font-size:19px;font-weight:700}
 .xb .lvt.sm{margin-top:2px}.xb .lvt.sm .num{font-size:13px}
 .ix li.lvbox[hidden]{display:none}
+.ix .lvhint[hidden],.xb .seg[hidden]{display:none}
 .xb .lvch{margin-top:10px}
 .xb .lvch svg{display:block;width:100%;height:auto;overflow:visible}
 .xb .lvlg{list-style:none;margin:8px 0 0;padding:0;font-size:12.5px;color:var(--sub)}
@@ -554,7 +555,7 @@ nav.tb .wrap{gap:2px}
      <div class="xsmp" id="lvsmp" hidden>지금 보이는 숫자는 예시 값이에요. 흐름 탭에서 PC 흐름 프로그램의 결과 파일을 불러오면 실제 값으로 바뀌어요.</div>
     </li>
    </ul>
-   <p class="lbl" id="ixnote" style="margin:12px 0 0">선물은 14일 미국 종가와 비교한 등락이에요. 미국 현물은 14일 종가, 한국은 15일 오전 10시 장중 값이에요. SOXX는 등락률만 찾았어요. QQQ를 누르면 지지·저항이 열려요.</p>
+   <p class="lbl" id="ixnote" style="margin:12px 0 0">선물은 14일 미국 종가와 비교한 등락이에요. 미국 현물은 14일 종가, 한국은 15일 오전 10시 장중 값이에요. QQQ, SPY, SOXX를 누르면 지지·저항 차트가 열려요.</p>
   </section>
 
 
@@ -1136,12 +1137,14 @@ const ixRow=([n,v,p])=>{const w=Math.min(Math.abs(p),mx)/mx*50;const cl=p>=0?'up
  return `<li><div><div class="n">${esc(n)}</div><div class="v num">${esc(v)}</div></div><div class="bar"><i style="${p>=0?'left:50%':'right:50%'};width:${w}%;background:var(--${cl})"></i></div><div class="p num ${cl}">${p>=0?'▲':'▼'} ${Math.abs(p).toFixed(2)}%</div></li>`};
 $('ixf').innerHTML=IXF.map(ixRow).join('');
 $('ix').innerHTML=IX.map(ixRow).join('');
-(function(){const i=IX.findIndex(r=>r[0]==='QQQ'),row=$('ix').children[i];if(!row)return;
-  row.id='ixq';row.className='lvrow';row.setAttribute('role','button');row.tabIndex=0;row.setAttribute('aria-expanded','false');row.setAttribute('aria-controls','lvc');
-  const h=document.createElement('small');h.className='lvhint';h.id='ixqh';h.textContent='지지·저항 보기 +';row.querySelector('.v').after(h);
-  row.after($('lvc'));
-  const tg=()=>{const o=$('lvc').hidden;$('lvc').hidden=!o;row.setAttribute('aria-expanded',String(o));h.textContent=o?'지지·저항 접기 −':'지지·저항 보기 +'};
-  row.addEventListener('click',()=>{if(!h.hidden)tg()});row.addEventListener('keydown',ev=>{if((ev.key==='Enter'||ev.key===' ')&&!h.hidden){ev.preventDefault();tg()}});
+(function(){const box=$('lvc');let cur=null;
+  const ids={QQQ:'ixq',SPY:'ixspy',SOXX:'ixsoxx'};
+  const rows=Object.keys(ids).map(t=>{const k=IX.findIndex(r=>r[0]===t),row=$('ix').children[k];if(k<0||!row)return null;
+    row.id=ids[t];row.className='lvrow';row.setAttribute('role','button');row.tabIndex=0;row.setAttribute('aria-expanded','false');row.setAttribute('aria-controls','lvc');
+    const h=document.createElement('small');h.className='lvhint';h.id=ids[t]+'h';h.dataset.lvt=t;h.textContent='지지·저항 보기 +';row.querySelector('.v').after(h);return{t,row,h}}).filter(Boolean);
+  const mark=()=>rows.forEach(r=>{const o=!box.hidden&&cur===r.t;r.row.setAttribute('aria-expanded',String(o));r.h.textContent=o?'지지·저항 접기 −':'지지·저항 보기 +'});
+  const tg=r=>{if(!box.hidden&&cur===r.t){box.hidden=true}else{cur=r.t;r.row.after(box);box.hidden=false;document.dispatchEvent(new CustomEvent('lvpick',{detail:r.t}))}mark()};
+  rows.forEach(r=>{r.row.addEventListener('click',()=>{if(!r.h.hidden)tg(r)});r.row.addEventListener('keydown',ev=>{if((ev.key==='Enter'||ev.key===' ')&&!r.h.hidden){ev.preventDefault();tg(r)}})});
 })();
 $('tiles').innerHTML=TL.map(([n,v,c,cl])=>`<div class="tile"><span class="lbl">${esc(n)}</span><b class="num">${esc(v)}</b><span class="num ${cl}">${esc(c)}</span></div>`).join('');
 $('news').innerHTML=NEWS.map(([k,t,p,s])=>`<li><b><span class="k">${esc(k)}</span>${esc(t)}</b><p>${esc(p)}</p><small>${esc(s)}</small></li>`).join('');
@@ -1993,7 +1996,7 @@ function xtValid(x){
     if(ok(b.p200)&&ok(b.ndx))out.br={dates:b.dates,ndx:b.ndx.map(v=>fin(v)&&v>0?v:null),p200:pc(b.p200),p50:ok(b.p50)?pc(b.p50):null,nh:ct(b.nh),nl:ct(b.nl),count:Number.isInteger(b.count)&&b.count>0&&b.count<=600?b.count:null}}
   const lv={};
   const hv=h=>{if(!h||!Array.isArray(h.dates)||h.dates.length<20||h.dates.length>300||!h.dates.every(isD))return null;const L=h.dates.length,ok=a=>Array.isArray(a)&&a.length===L,px=a=>ok(a)?a.map(v=>fin(v)&&v>0?v:null):null;const c=px(h.c);if(!c||c.filter(v=>v!=null).length<20)return null;return{dates:h.dates,c,m50:px(h.m50),m200:px(h.m200)}};
-  for(const t of ['QQQ','TQQQ']){const s=x.levels&&x.levels[t];if(!s||!fin(s.last)||s.last<=0)continue;
+  for(const t of ['QQQ','TQQQ','SPY','SOXX']){const s=x.levels&&x.levels[t];if(!s||!fin(s.last)||s.last<=0)continue;
     const ln=a=>(Array.isArray(a)?a:[]).filter(r=>r&&fin(r.v)&&r.v>0&&typeof r.why==='string').slice(0,5).map(r=>({v:r.v,why:r.why.slice(0,30)}));
     lv[t]={last:s.last,chg:nn(s.chg),ma200:fin(s.ma200)&&s.ma200>0?s.ma200:null,date:isD(s.date)?s.date:null,
       hist:hv(s.hist),res:ln(s.res).filter(r=>r.v>s.last).sort((a,b)=>a.v-b.v).slice(0,2),sup:ln(s.sup).filter(r=>r.v<=s.last).sort((a,b)=>b.v-a.v).slice(0,3)}}
@@ -2045,7 +2048,8 @@ function brRender(){
     const l2=sv('text',{x:x1,y:90,'text-anchor':'end','font-size':11,fill:'var(--sub)'},bs);l2.textContent=krD(B.dates[L-1]);
     const l3=sv('text',{x:x0-6,y:14,'text-anchor':'end','font-size':11,fill:'var(--sub)'},bs);l3.textContent=mx;}
 }
-let lvSel='QQQ';
+let lvSel='QQQ',lvGrp='QQQ';const LVG={QQQ:['QQQ','TQQQ'],SPY:['SPY'],SOXX:['SOXX']};
+document.addEventListener('lvpick',ev=>{lvGrp=ev.detail;lvSel=ev.detail;lvRender()});
 function lvChart(S){
   const box=$('lvl');box.textContent='';const key=$('lvkey');key.textContent='';
   const W=340,H=230,L=4,R=262,T=12,B=200,st=(x,o)=>{for(const k in o)x.style[k]=o[k];return x};
@@ -2087,9 +2091,10 @@ function lvChart(S){
   if(!hh){const t=st(s('text',{x:(L+R)/2,y:(T+B)/2,'font-size':12,'text-anchor':'middle'},svg),{fill:'var(--sub)'});t.textContent='가격 흐름은 다음 자동 실행부터 보여요'}
 }
 function lvRender(){
-  const LV=FL.extra.lv;if($('ixqh'))$('ixqh').hidden=!LV;if(!LV){$('lvc').hidden=true;return}
-  if(!LV[lvSel])lvSel=Object.keys(LV)[0];
-  document.querySelectorAll('[data-lt]').forEach(b=>{b.hidden=!LV[b.dataset.lt];b.setAttribute('aria-pressed',String(b.dataset.lt===lvSel))});
+  const LV=FL.extra.lv;document.querySelectorAll('[data-lvt]').forEach(h=>{h.hidden=!(LV&&LV[h.dataset.lvt])});if(!LV){$('lvc').hidden=true;return}
+  const grp=LVG[lvGrp]||[lvGrp];if(!LV[lvSel]||!grp.includes(lvSel))lvSel=grp.find(t=>LV[t])||Object.keys(LV)[0];
+  const sb=[...document.querySelectorAll('[data-lt]')];sb.forEach(b=>{b.hidden=!(grp.includes(b.dataset.lt)&&LV[b.dataset.lt]);b.setAttribute('aria-pressed',String(b.dataset.lt===lvSel))});
+  sb[0].parentElement.hidden=sb.filter(b=>!b.hidden).length<2;
   $('lvsmp').hidden=!FL.sample;
   const s=LV[lvSel],f=v=>'$'+v.toFixed(2),dd=v=>sg((v/s.last-1)*100)+'%';
   $('lvn').textContent=lvSel;$('lvp').textContent=f(s.last);$('lvd').textContent=s.date?krD(s.date)+' 종가':'';
@@ -2172,7 +2177,7 @@ function mkApply(M){
       i.setAttribute('style',`${p>=0?'left:50%':'right:50%'};width:${w}%;background:var(--${cl})`);
       const pe=li.querySelector('.p');pe.className='p num '+cl;pe.textContent=pc(p)});
     const kr=M.ix.find(r=>r[0]==='코스피'),krt=kr&&kr[4]>M.asof?`한국은 ${kd(kr[4])} 장중 값`:'한국은 마지막 종가';
-    set('ixnote',`선물은 전날 정산가와 비교한 등락이에요. 미국 현물은 ${d0} 종가, ${krt}이에요. QQQ를 누르면 지지·저항이 열려요.`)}
+    set('ixnote',`선물은 전날 정산가와 비교한 등락이에요. 미국 현물은 ${d0} 종가, ${krt}이에요. QQQ, SPY, SOXX를 누르면 지지·저항 차트가 열려요.`)}
   // rates, fx, commodities
   if(Array.isArray(M.tl)&&M.tl.length){did++;
     const T=M.tl.filter(r=>N(r[1])&&N(r[2])).map(([n,v,c,k])=>{
