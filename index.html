@@ -687,10 +687,10 @@ nav.tb .wrap{gap:2px}
   <div class="ctop"><div class="seg" role="group" aria-label="흐름 고르기"><button type="button" data-fv="macro" aria-pressed="true">매크로</button><button type="button" data-fv="sector" aria-pressed="false">섹터</button></div></div>
   <div id="flmacro">
   <section class="card" aria-labelledby="rsh" id="rscard">
-   <div class="hd"><h2 id="rsh">위험 신호</h2><span class="lbl" id="rsd">시안</span></div>
+   <div class="hd"><h2 id="rsh">위험 신호</h2><span class="lbl" id="rsd"></span></div>
    <div class="rsreg" id="rsreg"><b id="rsrt"></b><span id="rsrs"></span></div>
    <ul class="ifl rsl" id="rsl"></ul>
-   <p class="lbl" style="margin:10px 0 0">시안이에요. 좋음·보통·주의는 제가 정한 단순 규칙이라 확정 전에 바꿀 수 있어요. 선은 최근 주간 흐름이에요.</p>
+   <p class="lbl" style="margin:10px 0 0">좋음·보통·주의는 각 줄 아래 기준으로 나눴어요. 선은 최근 주간 흐름이고, 평일 아침 7시 30분에 새로 계산해요.</p>
    <div class="smp" id="rssmp" hidden>지금 보이는 숫자는 모두 예시 값이에요. 자동 실행 결과가 들어오면 실제 값으로 바뀌어요.</div>
   </section>
   <section class="card" aria-labelledby="ovh">
@@ -2297,7 +2297,7 @@ function infRender(){
   const cm=(g('ccpi')||g('cpi')),pm=(g('cpce')||g('pce'));
   $('ifd').textContent=[cm&&`CPI ${mo(cm.month)}`,pm&&`PCE ${mo(pm.month)}`].filter(Boolean).join(' · ')+' 자료';
 }
-// ---------- 위험 신호 (risk.json, 시안) ----------
+// ---------- 위험 신호 (risk.json) ----------
 const RSK=['credit','liq','move','curve','real','conc','decay','s2'];
 let RS=null;
 function rs0(){const mk=(b,d,nz,seed,n=26)=>{let x=seed,out=[],v=b;const t=new Date();t.setDate(t.getDate()-((t.getDay()+2)%7));
@@ -2325,7 +2325,7 @@ function rsValid(o){if(!o||o.kind!=='risk'||!Array.isArray(o.items))return null;
   return{sample:false,asof:isD(o.asof)?o.asof:null,items:it,regime:{st:w>=4?'off':g>=5&&w<=1?'on':'mixed',good:g,warn:w,n:it.length,sample:it.filter(i=>i.sample).map(i=>i.k)}}}
 function rsRender(){
   const R=RS||rs0(),ul=$('rsl');ul.replaceChildren();$('rssmp').hidden=!R.sample;
-  $('rsd').textContent='시안'+(R.asof?' · '+krD(R.asof)+' 기준':'');
+  $('rsd').textContent=R.asof?krD(R.asof)+' 기준':'';
   const g=R.regime,box=$('rsreg');box.className='rsreg '+g.st;
   $('rsrt').textContent=g.st==='on'?'위험 선호 쪽이에요':g.st==='off'?'위험 회피 쪽이에요':'신호가 엇갈려요';
   let sub=`${g.n}개 중 좋음 ${g.good} · 보통 ${g.n-g.good-g.warn} · 주의 ${g.warn}.`;

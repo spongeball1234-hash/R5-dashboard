@@ -1,4 +1,4 @@
-"""위험 신호 9가지(시안) 계산 → data/risk.json
+"""위험 신호 9가지 계산 → data/risk.json (평일 아침 자동 실행)
 
 흐름 탭 맨 위 '위험 신호' 카드가 이 파일을 읽어요.
   1 신용 스프레드(HYG÷IEF)   2 순유동성(연준 자산 − 재무부 계좌 − 역레포)
@@ -90,21 +90,93 @@ def treasury(kind):
     d['Date'] = pd.to_datetime(d['Date'])
     return d.set_index('Date').sort_index()
 
-# ---------- 순유동성: FRED 한 번만 시도 ----------
-def fred(ids):
-    import requests
-    url = 'https://fred.stlouisfed.org/graph/fredgraph.csv?id=' + ','.join(ids)
-    try:
-        t = requests.get(url, timeout=40, headers={'User-Agent': 'r5-dashboard'})
-        if not t.ok:
-            return None
-        d = pd.read_csv(io.StringIO(t.text))
-        d.iloc[:, 0] = pd.to_datetime(d.iloc[:, 0])
-        d = d.set_index(d.columns[0]).apply(pd.to_numeric, errors='coerce')
-        return d
-    except Exception as e:
-        print('fred fail', e, flush=True)
+# ---------- 순유동성: 연준 H.4.1 총자산 − 재무부 계좌(TGA) − 역레포 ----------
+UA = {'User-Agent': 'Mozilla/5.0 (r5-dashboard)'}
+
+def fed_total_assets():
+    """연준 자료 내려받기(H.4.1)에서 연준 전체 총자산 수요일 값(백만 달러)."""
+    import requests, zipfile
+    import xml.etree.ElementTree as ET
+    t = requests.get('https://www.federalreserve.gov/datadownload/Output.aspx', params={'rel': 'H41', 'filetype': 'zip'},
+                     headers=UA, timeout=90)
+    t.raise_for_status()
+    z = zipfile.ZipFile(io.BytesIO(t.content))
+    best = None
+    for ev, el in ET.iterparse(z.open('H41_data.xml'), events=('end',)):
+        if el.tag.split('}')[-1] != 'Series':
+            continue
+        at = el.attrib
+        name = at.get('SERIES_NAME', '')
+        exact = name.split('.')[-2:] == ['RESPPA_N', 'WW'] or name in ('RESPPA_N.WW', 'H0.RESPPA_N.WW')
+        attr = (at.get('CATEGORY') == 'ASSET' and at.get('SUBCATEGORY') == 'TA' and at.get('COMPONENT') == 'TA'
+                and at.get('DISTRIBUTION') in ('TOT', 'TOTAL', '0') and name.endswith('.WW'))
+        if exact or (attr and best is None):
+            obs = [(o.attrib.get('TIME_PERIOD'), o.attrib.get('OBS_VALUE')) for o in el if o.tag.split('}')[-1] == 'Obs']
+            ser = pd.Series({pd.Timestamp(d): float(v) for d, v in obs if v not in (None, '', 'NaN')}).sort_index()
+            best = (name, ser)
+            if exact:
+                el.clear()
+                break
+        el.clear()
+    if best is None:
         return None
+    print('fed total assets series', best[0], best[1].tail(2).to_dict(), flush=True)
+    ser = best[1]
+    if ser.empty or not (4e6 < ser.iloc[-1] < 1.2e7):   # 4조~12조 달러가 아니면 다른 계열로 봄
+        print('fed total assets out of range', flush=True)
+        return None
+    return ser
+
+def tga_balance(start):
+    """재무부 일일 보고(DTS)의 TGA 마감 잔액(백만 달러)."""
+    import requests
+    t = requests.get('https://api.fiscaldata.treasury.gov/services/api/fiscal_service/v1/accounting/dts/operating_cash_balance',
+                     params={'filter': f'record_date:gte:{start}', 'sort': 'record_date', 'page[size]': '10000'}, headers=UA, timeout=40)
+    t.raise_for_status()
+    out = {}
+    for x in t.json()['data']:
+        at = x.get('account_type', '')
+        if 'Closing Balance' in at and ('TGA' in at or 'Treasury General Account' in at):
+            for k in ('close_today_bal', 'open_today_bal'):
+                v = x.get(k)
+                if v not in (None, '', 'null'):
+                    out[pd.Timestamp(x['record_date'])] = float(v)
+                    break
+    return pd.Series(out).sort_index() if out else None
+
+def rrp_balance(start):
+    """뉴욕 연준 역레포 하루 받아들인 금액(백만 달러)."""
+    import requests
+    end = dt.date.today().isoformat()
+    t = requests.get('https://markets.newyorkfed.org/api/rp/reverserepo/propositions/search.json',
+                     params={'startDate': start, 'endDate': end}, headers=UA, timeout=40)
+    t.raise_for_status()
+    out = {}
+    for o in t.json()['repo']['operations']:
+        if o.get('operationType', 'Reverse Repo') == 'Reverse Repo' and o.get('totalAmtAccepted') is not None:
+            d = pd.Timestamp(o['operationDate'])
+            out[d] = out.get(d, 0) + float(o['totalAmtAccepted']) / 1e6
+    return pd.Series(out).sort_index() if out else None
+
+def net_liquidity():
+    start = (dt.date.today() - dt.timedelta(days=430)).isoformat()
+    try:
+        ta = fed_total_assets()
+        tga = tga_balance(start)
+        rrp = rrp_balance(start)
+    except Exception as e:
+        print('liquidity fail', type(e).__name__, e, flush=True)
+        return None
+    if ta is None or tga is None or rrp is None:
+        print('liquidity missing', ta is None, tga is None, rrp is None, flush=True)
+        return None
+    ta = ta[ta.index >= pd.Timestamp(start)]
+    days = pd.date_range(min(tga.index[0], rrp.index[0]), max(ta.index[-1], tga.index[-1], rrp.index[-1]), freq='D')
+    tga_d = tga.reindex(days).ffill()
+    rrp_d = rrp.reindex(days).ffill().fillna(0)
+    nl = (ta - tga_d.reindex(ta.index) - rrp_d.reindex(ta.index)).dropna() / 1e6   # 조 달러
+    print('net liquidity', nl.tail(3).round(3).to_dict(), flush=True)
+    return nl
 
 # ---------- 2단계 종목 비율 ----------
 LASTD = [None]
@@ -180,12 +252,7 @@ def build(bars=None):
                           st=st, hist=weekly_hist(a, nd=4), date=str(a.index[-1].date())))
 
     # 2 순유동성
-    f = fred(['WALCL', 'WDTGAL', 'RRPONTSYD'])
-    nl = None
-    if f is not None and {'WALCL', 'WDTGAL', 'RRPONTSYD'} <= set(f.columns):
-        w = f[['WALCL', 'WDTGAL']].resample('W-WED').last()
-        rrp = f['RRPONTSYD'].resample('W-WED').last() * 1000
-        nl = ((w['WALCL'] - w['WDTGAL'] - rrp) / 1e6).dropna()   # 조 달러
+    nl = net_liquidity()
     if nl is not None and len(nl) > 20:
         c13 = (nl.iloc[-1] / nl.iloc[-14] - 1) * 100
         st = 'warn' if c13 < T['liq_warn'] else 'good' if c13 > 0 else 'mid'

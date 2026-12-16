@@ -1,4 +1,4 @@
-# 평일 미국장 마감 뒤에 시장 숫자, 검색기, 흐름 계산을 돌려서 data/ 폴더에 저장해요.
+# 평일 미국장 마감 뒤에 시장 숫자, 검색기, 흐름 계산, 위험 신호를 돌려서 data/ 폴더에 저장해요.
 # 22:30 UTC = 한국 시간 다음 날 아침 7시 30분 (화~토)
 name: daily-r5
 
@@ -37,6 +37,9 @@ jobs:
         run: python scripts/r5_screener.py --out data/scan.json --bars data/bars
         env:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+      - name: 위험 신호 (risk.json)
+        run: python scripts/r5_risk.py --out data/risk.json --bars data/bars
+        continue-on-error: true
       - name: 결과 저장
         run: |
           git config user.name "github-actions[bot]"
