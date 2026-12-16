@@ -77,6 +77,12 @@ def load(tickers):
             take(t, yf.download(t, period='2y', interval='1d', auto_adjust=True, progress=False, threads=False, multi_level_index=False))
         except Exception:
             pass
+    # 마지막 날 봉이 늦게 올라오는 종목은 어제 하루치를 채워요
+    try:
+        from r5_fresh import freshen_ohlcv
+        freshen_ohlcv(out)
+    except Exception as e:
+        print('freshen fail', e, flush=True)
     return out
 
 def r(x, n=2):

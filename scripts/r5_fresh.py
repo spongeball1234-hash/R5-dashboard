@@ -66,3 +66,44 @@ def freshen(D):
             n += 1
     _log('freshen', n, 'of', len(late), 'late, ref', R.date(), 'skipped e.g.', bad[:6])
     return n
+
+
+def freshen_ohlcv(D):
+    """D: {기호: Open·High·Low·Close·Volume 표}. 늦은 미국 종목에 어제 하루치 봉을 붙여요."""
+    import pandas as pd, yfinance as yf
+    R = ref_date()
+    if R is None:
+        return 0
+    late = [t for t, d in D.items() if _us(t) and len(d) and d.index[-1].date() < R.date()]
+    if not late:
+        return 0
+    def get(t):
+        try:
+            fi = yf.Ticker(t).fast_info
+            row = {k: float(fi[f]) for k, f in (('Open', 'open'), ('High', 'dayHigh'), ('Low', 'dayLow'),
+                                                 ('Close', 'lastPrice'), ('Volume', 'lastVolume'))}
+            pcs = []
+            for k in ('regularMarketPreviousClose', 'previousClose'):
+                try:
+                    pcs.append(float(fi[k]))
+                except Exception:
+                    pass
+            return t, row, pcs
+        except Exception:
+            return t, None, []
+    n, bad = 0, []
+    with ThreadPoolExecutor(16) as ex:
+        for t, row, pcs in ex.map(get, late):
+            d = D[t]
+            last = float(d['Close'].iloc[-1])
+            ok = row and row['Close'] > 0 and row['Low'] <= row['Close'] <= row['High'] and row['Volume'] > 0
+            if not ok or not any(pc > 0 and abs(pc / last - 1) <= 0.006 for pc in pcs) or abs(row['Close'] / last - 1) < 1e-9:
+                bad.append(t)
+                continue
+            idx = pd.Timestamp(R.date())
+            if d.index.tz is not None:
+                idx = idx.tz_localize(d.index.tz)
+            D[t] = pd.concat([d, pd.DataFrame([row], index=[idx])[d.columns]])
+            n += 1
+    _log('freshen_ohlcv', n, 'of', len(late), 'late, ref', R.date(), 'skipped', bad[:8])
+    return n
