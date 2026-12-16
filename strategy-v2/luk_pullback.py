@@ -9,7 +9,8 @@
 - 트리거(일봉판): 다음 날 가격이 오늘 고가를 넘으면 그 가격에 매수(갭 상승이면 시가).
 - 3단계 손절: 오늘 저가, 단 손절폭은 최대 3%(진입가 -3%와 오늘 저가 중 가까운 쪽). 한 번에 자산의 0.5%만 위험.
   매수 당일 저가가 손절가 아래면 그날 손절로 처리(보수적으로).
-- 4단계 매도: 3R(또는 5R)에 절반 익절, 나머지는 종가가 9 EMA 아래면 다음 날 시가에 매도. 평균선에서 너무 멀어지면(21 EMA +25%) 나머지 정리.
+- 4단계 매도: 3R(또는 5R)에 절반 익절 후 남은 물량은 본전 손절, 종가가 9 EMA 아래면 다음 날 시가에 매도.
+  절반 익절 전에는 손절선과 21 EMA 종가 이탈만 봄(셋업이 깨진 것). 평균선에서 너무 멀어지면(21 EMA +25%) 나머지 정리.
 - 비용 편도 0.1%. 레버리지 없음(현금 한도 안에서만), 남는 현금은 단기국채 금리.
 """
 import os
@@ -54,7 +55,8 @@ def signals(P):
     return setup.fillna(False), e9, e21, r3
 
 
-def backtest(P, rf, start="2005-01-01", target_r=3.0, risk=0.005, max_stop=0.03, trim=True):
+def backtest(P, rf, start="2005-01-01", target_r=3.0, risk=0.005, max_stop=0.03, trim=True,
+             trail_early=False, optimistic=False):
     O, H, L, C = (P[k].to_numpy(float) for k in ("Open", "High", "Low", "Close"))
     idx = P["Close"].index
     cols = list(P["Close"].columns)
@@ -126,7 +128,9 @@ def backtest(P, rf, start="2005-01-01", target_r=3.0, risk=0.005, max_stop=0.03,
                 cash -= cost_cash
                 pos[k] = {"sh": sh, "sh0": sh, "entry": entry, "stop": stop, "stop0": stop, "R": Rps,
                           "half": False, "realized": 0.0}
-                if L[i, k] <= stop:            # 같은 날 손절(보수적)
+                # 같은 날 손절: 보수적이면 저가가 손절가 아래면 손절. 낙관적이면 갭 상승으로 산 날만 따짐
+                # (갭이 아니면 저가가 먼저 나오고 그 뒤 돌파했다고 봄)
+                if L[i, k] <= stop and (not optimistic or O[i, k] >= trig):
                     close_part(k, 1.0, stop)
         # 4) 종가 판단
         cash *= 1 + rfd[i]
@@ -136,7 +140,11 @@ def backtest(P, rf, start="2005-01-01", target_r=3.0, risk=0.005, max_stop=0.03,
             if np.isnan(ck):
                 continue
             val += p_["sh"] * ck
-            if ck < E9[i, k] or (trim and ck > E21[i, k] * 1.25):
+            if p_["half"] or trail_early:
+                out = ck < E9[i, k]          # 절반 익절 뒤 9 EMA로 따라가기
+            else:
+                out = ck < E21[i, k]         # 그 전엔 손절선 + 21 EMA 종가 이탈(셋업 깨짐)
+            if out or (trim and ck > E21[i, k] * 1.25):
                 sell_next.add(k)
         curve[i] = val
     for k in list(pos):
@@ -166,9 +174,11 @@ def main():
     q = D["qc"].loc[start:] / D["qc"].loc[start:].iloc[0]
     rows = []
     for name, kw in (("기본(3R 절반 익절, 손절 최대 3%)", {}),
+                     ("같은 날 순서 낙관적", {"optimistic": True}),
                      ("5R 절반 익절", {"target_r": 5.0}),
                      ("손절폭 제한 없이 전일 저가", {"max_stop": 1.0}),
-                     ("한 번 위험 1%", {"risk": 0.01})):
+                     ("한 번 위험 1%", {"risk": 0.01}),
+                     ("처음부터 9 EMA 따라가기", {"trail_early": True})):
         eq, t = backtest(P, rf, start, **kw)
         st = {**F.estats(eq), **tstats(t)}
         print(name, {k: F.p(v) for k, v in st.items()})
