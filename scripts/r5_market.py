@@ -237,7 +237,7 @@ def movers():
                 name = str(inf.get('shortName') or t)[:24]
             except Exception:
                 name = t
-            got.append([name, t, rn(v, 2), reason(t)])
+            got.append([name, t, rn(v, 2), reason(t, name)])
         return got
     up = pick([(t, v) for t, v in srt[::-1][:12] if v > 0])
     dn = pick([(t, v) for t, v in srt[:12] if v < 0])
@@ -267,6 +267,15 @@ EV_KO = {
  'Overnight Rate': '캐나다 금리 결정', 'Trade Balance': '무역수지', 'Industrial Production m/m': '산업생산',
  'Pending Home Sales m/m': '미결 주택 판매', 'Treasury Currency Report': '재무부 환율 보고서',
 }
+EV_KO.update({
+ 'Prelim UoM Inflation Expectations': '미시간대 기대인플레이션 속보치',
+ 'Revised UoM Inflation Expectations': '미시간대 기대인플레이션 확정치',
+ 'Core PCE Price Index y/y': '근원 PCE 물가 1년 전 대비', 'Personal Spending m/m': '개인소비',
+ 'Personal Income m/m': '개인소득', 'Final GDP Price Index q/q': 'GDP 물가 확정치',
+ '1-Year Loan Prime Rate': '중국 대출우대금리(LPR) 1년',
+})
+RATE = {'Federal Funds Rate', 'Main Refinancing Rate', 'Official Bank Rate', 'BOJ Policy Rate', 'Cash Rate',
+        'Overnight Rate', '1-Year Loan Prime Rate'}
 CTRY = {'USD': '미국', 'EUR': '유럽', 'GBP': '영국', 'JPY': '일본', 'CNY': '중국', 'CAD': '캐나다', 'AUD': '호주'}
 
 def calendar():
@@ -282,8 +291,8 @@ def calendar():
     rows = []
     for e in ev:
         c, imp, ti = e.get('country'), e.get('impact'), str(e.get('title') or '')
-        rate = any(k in ti for k in ('Rate', 'Policy', 'FOMC'))
-        if not ((c == 'USD' and imp in ('High', 'Medium')) or (imp == 'High' and rate and c in CTRY)):
+        rate = ti in RATE or ti.startswith('FOMC')
+        if not ((c == 'USD' and imp in ('High', 'Medium')) or (rate and c in CTRY)):
             continue
         try:
             t = dt.datetime.fromisoformat(str(e['date'])).astimezone(KST)
@@ -291,10 +300,10 @@ def calendar():
             continue
         name = EV_KO.get(ti)
         if not name:
-            if c != 'USD' and not rate:
+            if c != 'USD' or imp != 'High':
                 continue
             name = ti
-        if c != 'USD' and not name.startswith(('유럽', '영란', '일본', '호주', '캐나다')):
+        if c != 'USD' and not name.startswith(('유럽', '영란', '일본', '호주', '캐나다', '중국')):
             name = CTRY.get(c, c) + ' ' + name
         elif c == 'USD' and not name.startswith(('연준', 'FOMC', '재무부')):
             name = '미국 ' + name
@@ -406,14 +415,19 @@ def news():
                 break
     return out or None
 
-def reason(t):
-    import yfinance as yf
+def reason(t, name=''):
+    """그 종목 이름이나 티커가 제목에 들어간 최근 3일 안 기사 제목. 없으면 빈칸."""
+    import yfinance as yf, re
     try:
         items = yf.Ticker(t).news or []
     except Exception:
         return ''
+    words = {t.lower()}
+    w0 = re.split(r'[ ,.]', str(name).strip())[0].lower()
+    if len(w0) >= 3 and w0 not in ('the', 'inc', 'first', 'american', 'united', 'global'):
+        words.add(w0)
     now = dt.datetime.now(dt.timezone.utc)
-    for it in items[:8]:
+    for it in items[:12]:
         c = it.get('content') or it
         ti = str(c.get('title') or '').strip()
         ts = c.get('pubDate') or c.get('providerPublishTime')
@@ -422,8 +436,14 @@ def reason(t):
                 dt.datetime.fromisoformat(str(ts).replace('Z', '+00:00'))
         except Exception:
             when = None
-        if ti and (when is None or (now - when).days <= 3):
-            return ti[:90]
+        if not ti or (when is not None and (now - when).days > 3):
+            continue
+        low = ti.lower()
+        if not any(re.search(r'(?<![a-z])' + re.escape(w) + r'(?![a-z])', low) for w in words):
+            continue
+        if re.search(r'what you should know|stock moves -?\d|in a year|over the last month', low):
+            continue
+        return ti[:90]
     return ''
 
 def main():

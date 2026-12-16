@@ -586,7 +586,7 @@ nav.tb .wrap{gap:2px}
   <section class="card" aria-labelledby="calh">
    <div class="hd"><h2 id="calh">이번 주 일정</h2><span class="lbl">한국 시간</span></div>
    <ul class="cal" id="cal"></ul>
-   <p class="asof2">15일 낮에 찾아 넣은 일정이에요. 실적 발표 시각은 회사가 미리 알린 것 기준이에요.</p>
+   <p class="asof2" id="calasof">15일 낮에 찾아 넣은 일정이에요. 실적 발표 시각은 회사가 미리 알린 것 기준이에요.</p>
    <a class="xlink" href="#watch">다른 큰 종목 실적 일정은 관심 탭에 있어요 ›</a>
   </section>
 
@@ -599,6 +599,7 @@ nav.tb .wrap{gap:2px}
   <section class="card" aria-labelledby="nh">
    <h2 id="nh">주요 뉴스</h2>
    <ul class="news" id="news"></ul>
+   <p class="asof2" id="newsasof" hidden></p>
   </section>
 
   <section class="card xb" aria-labelledby="brh" id="brc">
@@ -2263,7 +2264,7 @@ route();
 function mkApply(M){
   const kd=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s||''));return m?`${+m[2]}월 ${+m[3]}일`:''};
   if(!M||M.kind!=='r5-market'||!/^\d{4}-\d{2}-\d{2}$/.test(String(M.asof||'')))return false;
-  const N=v=>v!=null&&isFinite(+v),d0=kd(M.asof),pc=v=>(v>=0?'▲ ':'▼ ')+Math.abs(+v).toFixed(2)+'%';
+  const N=v=>v!=null&&isFinite(+v),d0=kd(M.asof),mk=(()=>{const m=/^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})$/.exec(String(M.made||''));if(!m)return d0;const k=new Date(Date.UTC(+m[1],m[2]-1,+m[3],+m[4],+m[5])+9*3600e3);return `${k.getUTCMonth()+1}월 ${k.getUTCDate()}일`})(),pc=v=>(v>=0?'▲ ':'▼ ')+Math.abs(+v).toFixed(2)+'%';
   const fmt=(v,dg=2)=>(+v).toLocaleString('en-US',{minimumFractionDigits:dg,maximumFractionDigits:dg});
   const set=(id,t)=>{const e=$(id);if(e)e.textContent=t};
   let did=0;
@@ -2313,9 +2314,22 @@ function mkApply(M){
   // big movers
   const G=M.mv;
   if(G&&Array.isArray(G.up)&&Array.isArray(G.dn)){did++;
-    const rw=a=>a.filter(r=>r&&r[1]&&N(r[2])).map(r=>[String(r[0]).slice(0,24),String(r[1]),+r[2],'']);
+    const rw=a=>a.filter(r=>r&&r[1]&&N(r[2])).map(r=>[String(r[0]).slice(0,24),String(r[1]),+r[2],String(r[3]||'').slice(0,90)]);
     MV={sample:false,asOf:M.asof,adv:N(G.adv)?G.adv:null,dec:N(G.dec)?G.dec:null,up:rw(G.up),dn:rw(G.dn),src:[]};mvRender();
-    set('mvasof',`${d0} 미국 장 기준, 나스닥 100 종목으로 계산했어요. 이유는 자동 실행에서 따로 찾지 않아요.`)}
+    set('mvasof',`${d0} 미국 장 기준, 나스닥 100 종목으로 계산했어요. 이유는 그 종목 이름이 들어간 최근 3일 안 영어 기사 제목이고, 맞는 기사가 없으면 비워 둬요.`)}
+  // calendar
+  if(Array.isArray(M.cal)&&M.cal.length){did++;const td=kst();
+    $('cal').innerHTML=M.cal.slice(0,14).map(([iso,d,t,n,s,k,big])=>`<li class="${iso===td?'today':iso<td?'past':''}"><div class="d">${esc(d)}<small>${esc(t)}</small></div><div class="n"><span class="k${big?' big':''}">${esc(k)}</span>${esc(n)}<small>${esc(s)}</small></div></li>`).join('');
+    set('calasof',`${mk} 아침 자동 실행으로 받은 이번 주 일정이에요. 미국 지표는 중요한 것만, 다른 나라는 금리 결정만 넣었어요.`)}
+  // news
+  if(Array.isArray(M.news)&&M.news.length){did++;
+    $('news').innerHTML=M.news.slice(0,8).map(([k,t,p,s])=>`<li><b><span class="k">${esc(k)}</span>${esc(t)}</b>${p?`<p>${esc(p)}</p>`:''}<small>${esc(s)}</small></li>`).join('');
+    const e=$('newsasof');e.hidden=false;e.textContent='매일 아침 구글 뉴스에서 주제별로 가장 최근 기사 제목을 골라 왔어요.'}
+  // earnings
+  const E=M.ea;
+  if(E&&(Array.isArray(E.up)||Array.isArray(E.done))){did++;
+    EA={sample:false,asOf:d0,up:(E.up||[]).filter(x=>x&&/^\d{4}-\d{2}-\d{2}$/.test(x[0])),done:(E.done||[]).filter(x=>x&&x[1]),src:[]};eaRender();
+    set('eaasof',`${mk} 아침 자동 실행으로 받은 일정이에요. 날짜는 미국 기준이고, 결과 옆 등락은 발표 다음 거래일 주가 변화예요.`)}
   if(!did)return false;
   // headline
   const sp=(M.ix||[]).find(r=>r[0]==='S&P 500');
@@ -2323,7 +2337,7 @@ function mkApply(M){
     const mv=a<0.3?'미국 증시는 거의 그대로였고':p>0?`미국 증시가 ${a>=1?'1% 넘게':a.toFixed(1)+'%'} 올랐고`:`미국 증시가 ${a>=1?'1% 넘게':a.toFixed(1)+'%'} 내렸고`;
     const vl=V.v<15?'안정':V.v<20?'보통':V.v<30?'경계':'공포';
     set('mkfind',`${mv}, VIX는 ${vl}`+(F&&N(F.score)?`, 공포탐욕지수는 ${fgz(+F.score)[2]}예요`:'예요'))}
-  set('mknote',`숫자는 매일 아침 7시 30분 자동 실행 결과예요(${d0} 미국 종가). 이번 주 일정과 주요 뉴스는 제가 12월 15일에 넣은 것이라 자동으로 바뀌지 않아요.`);
+  set('mknote',`숫자는 매일 아침 7시 30분 자동 실행 결과예요(${d0} 미국 종가). 이번 주 일정, 뉴스, 실적 일정도 같이 바뀌어요.`);
   return true;
 }
 (async()=>{try{const r=await fetch('data/market.json',{cache:'no-store'});if(!r.ok)return;mkApply(await r.json())}catch(e){}})();
