@@ -1,10 +1,15 @@
 # 평일 미국장 마감 뒤에 시장 숫자, 검색기, 흐름 계산, 위험 신호를 돌려서 data/ 폴더에 저장해요.
-# 22:30 UTC = 한국 시간 다음 날 아침 7시 30분 (화~토)
+# 깃허브 예약 실행은 몇 시간씩 늦거나 빠질 때가 있어서 하루에 네 번 걸어 둬요.
+# 21:23 / 22:37 / 23:53 UTC (월~금) = 한국 시간 다음 날 06:23 / 07:37 / 08:53,
+# 01:13 UTC (화~토) = 한국 시간 10:13. 먼저 끝난 실행이 데이터를 채우고, 뒤 실행은 바뀐 값이 없으면 커밋 없이 끝나요.
 name: daily-r5
 
 on:
   schedule:
-    - cron: "30 22 * * 1-5"
+    - cron: "23 21 * * 1-5"
+    - cron: "37 22 * * 1-5"
+    - cron: "53 23 * * 1-5"
+    - cron: "13 1 * * 2-6"
   workflow_dispatch: {}
 
 permissions:
@@ -46,4 +51,4 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/*.json data/bars
           git diff --cached --quiet || git commit -m "data: $(date -u +%Y-%m-%d) 자동 실행 결과"
-          git push
+          for i in 1 2 3; do git pull -q --rebase && git push && break; sleep 5; done
