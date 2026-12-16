@@ -5,7 +5,8 @@
 2) 섹터: S&P 500 11개 섹터 ETF의 오늘·1주·1달 수익률, S&P 500 대비 강도, 순환 위치,
    섹터별 1년 차트(50·200일선, 52주 신고가 날, 52주·사상 최고가와의 거리). 종가는 배당을 반영한 값이에요.
 3) 시장 폭: 나스닥 100 종목 중 200일선·50일선 위 비율, 52주 신고가·신저가 수.
-4) 가격대 보드: QQQ·TQQQ의 52주 최고가, 직전 고점·저점, 50·200일선으로 고른 지지·저항.
+4) 물가: CPI·근원 CPI·PCE·근원 PCE의 전년 대비 상승률, 최근 7달 흐름, 쉬운 한 줄 풀이, 다음 발표일(FRED).
+5) 가격대 보드: QQQ·TQQQ의 52주 최고가, 직전 고점·저점, 50·200일선으로 고른 지지·저항.
 결과를 flow.json 으로 저장해요. 대시보드 '흐름' 탭의 [결과 불러오기]에서 이 파일을 고르면
 흐름 탭과 함께 시장 탭의 '시장 폭', 계산기 탭의 '가격대 보드'도 바뀌어요.
 
@@ -260,6 +261,106 @@ def levels(s):
                 res=[dict(v=r(v), why=w) for v, w in up], sup=[dict(v=r(v), why=w) for v, w in dn],
                 date=s.index[-1].strftime('%Y-%m-%d'))
 
+
+# ---------- 물가 (FRED, 키 없이 받는 CSV) ----------
+INFL = [('cpi', 'CPIAUCSL', 'CPI', 10, ('CPI y/y', 'CPI m/m')),
+        ('ccpi', 'CPILFESL', '근원 CPI', 10, ('Core CPI y/y', 'Core CPI m/m')),
+        ('pce', 'PCEPI', 'PCE 물가', 54, ('PCE Price Index y/y', 'PCE Price Index m/m')),
+        ('cpce', 'PCEPILFE', '근원 PCE', 54, ('Core PCE Price Index y/y', 'Core PCE Price Index m/m'))]
+UA = {'User-Agent': 'Mozilla/5.0 (r5-dashboard)'}
+MON = {m: i + 1 for i, m in enumerate(['January', 'February', 'March', 'April', 'May', 'June', 'July',
+                                         'August', 'September', 'October', 'November', 'December'])}
+
+def fred_series(sid):
+    import requests, io
+    t = requests.get(f'https://fred.stlouisfed.org/graph/fredgraph.csv?id={sid}&cosd=2017-01-01', headers=UA, timeout=30).text
+    df = pd.read_csv(io.StringIO(t))
+    df.columns = ['date', 'v']
+    df['v'] = pd.to_numeric(df['v'], errors='coerce')
+    s = pd.Series(df['v'].values, index=pd.to_datetime(df['date'])).dropna()
+    return s.asfreq('MS')   # 빠진 달은 빈칸으로 두어 12달 전과 정확히 맞춰요
+
+def next_release(rid):
+    """FRED 발표 일정 페이지에서 오늘 이후 첫 날짜. 못 찾으면 None"""
+    import requests, re
+    today = dt.date.today()
+    found = []
+    for y in (today.year, today.year + 1):
+        try:
+            h = requests.get(f'https://fred.stlouisfed.org/releases/calendar?rid={rid}&y={y}', headers=UA, timeout=20).text
+        except Exception as e:
+            print('발표 일정 못 받음', rid, e, file=sys.stderr); continue
+        for m in re.finditer(r'(January|February|March|April|May|June|July|August|September|October|November|December)\s+(\d{1,2}),\s*(20\d\d)', h):
+            try: found.append(dt.date(int(m.group(3)), MON[m.group(1)], int(m.group(2))))
+            except ValueError: pass
+        for m in re.finditer(r'(20\d\d)-(\d\d)-(\d\d)', h):
+            try: found.append(dt.date(int(m.group(1)), int(m.group(2)), int(m.group(3))))
+            except ValueError: pass
+        if any(d >= today for d in found):
+            break
+    fut = sorted(d for d in found if today <= d <= today + dt.timedelta(days=75))
+    return fut[0] if fut else None
+
+def ff_forecasts():
+    """이번 주(와 다음 주) 경제 일정에 물가 발표가 있으면 시장 예상치"""
+    import requests
+    out = {}
+    for u in ('https://nfs.faireconomy.media/ff_calendar_thisweek.json', 'https://nfs.faireconomy.media/ff_calendar_nextweek.json'):
+        try:
+            r = requests.get(u, headers=UA, timeout=20)
+            if r.status_code != 200: continue
+            for e in r.json():
+                if e.get('country') == 'USD' and e.get('title'):
+                    out[str(e['title'])] = e
+        except Exception:
+            pass
+    return out
+
+def kst_release(d):
+    """미국 동부 8:30 발표를 한국 시간으로"""
+    from zoneinfo import ZoneInfo
+    t = dt.datetime(d.year, d.month, d.day, 8, 30, tzinfo=ZoneInfo('America/New_York')).astimezone(ZoneInfo('Asia/Seoul'))
+    return t.strftime('%Y-%m-%d %H:%M')
+
+def inflation():
+    rows, rel = [], {}
+    ff = ff_forecasts()
+    for k, sid, name, rid, fft in INFL:
+        try:
+            s = fred_series(sid)
+        except Exception as e:
+            print('물가 못 받음', sid, e, file=sys.stderr); continue
+        yoy = (s / s.shift(12) - 1) * 100
+        m3 = ((s / s.shift(3)) ** 4 - 1) * 100
+        mom = (s / s.shift(1) - 1) * 100
+        y = yoy.dropna()
+        if len(y) < 8: continue
+        last = y.index[-1]
+        prev = y.iloc[-2]
+        d3 = y.iloc[-1] - y.iloc[-4]
+        a3 = m3.get(last)
+        if a3 is not None and not math.isnan(a3) and a3 < y.iloc[-1] - 0.3 and d3 <= 0: tr = 'cool'
+        elif a3 is not None and not math.isnan(a3) and a3 > y.iloc[-1] + 0.3 and d3 >= 0: tr = 'heat'
+        elif d3 <= -0.2: tr = 'cool'
+        elif d3 >= 0.2: tr = 'heat'
+        else: tr = 'flat'
+        if rid not in rel: rel[rid] = next_release(rid)
+        nx = rel[rid]
+        row = dict(k=k, name=name, month=last.strftime('%Y-%m'), yoy=round(float(y.iloc[-1]), 2), prev=round(float(prev), 2),
+                   prev_month=y.index[-2].strftime('%Y-%m'), mom=None if math.isnan(mom.get(last, float('nan'))) else round(float(mom[last]), 2),
+                   m3=None if a3 is None or math.isnan(a3) else round(float(a3), 2), trend=tr,
+                   hist=[[i.strftime('%Y-%m'), round(float(v), 2)] for i, v in y.tail(7).items()],
+                   next=kst_release(nx) if nx else None)
+        fc = []
+        for t in fft:
+            e = ff.get(t)
+            if e and e.get('forecast'):
+                fc.append(dict(what='전년 대비' if 'y/y' in t else '전월 대비', v=str(e['forecast'])[:12],
+                               prev=str(e.get('previous') or '')[:12], date=str(e.get('date') or '')[:25]))
+        if fc: row['fc'] = fc
+        rows.append(row)
+    return rows or None
+
 def build(mdata, sdata, xdata=None):
     asof = max(s.index[-1] for s in mdata.values()).strftime('%Y-%m-%d')
     return dict(kind='r5-flow', v=1, sample=False, asof=asof,
@@ -276,6 +377,11 @@ def extra_part(mdata, x):
     for t in ('QQQ', 'TQQQ', 'SPY', 'SOXX'):
         if t in x.get('etf', {}): lv[t] = levels(x['etf'][t])
     if lv: out['levels'] = lv
+    try:
+        inf = inflation()
+        if inf: out['infl'] = inf
+    except Exception as e:
+        print('물가를 건너뛰었어요:', e, file=sys.stderr)
     return out
 
 def main():
@@ -300,6 +406,8 @@ def main():
     ex = res['extra']
     if 'breadth' in ex:
         b = ex['breadth']; print(f"시장 폭: {b['count']}종목, 200일선 위 {b['p200'][-1]}%, 50일선 위 {b['p50'][-1]}%, 신고가 {b['nh'][-1]} / 신저가 {b['nl'][-1]}")
+    for r_ in ex.get('infl', []) or []:
+        print(f"{r_['name']} {r_['month']} {r_['yoy']}% (전달 {r_['prev']}%) {r_['trend']} 다음 {r_['next']} 예상 {r_.get('fc')}")
     for t, v in ex.get('levels', {}).items():
         print(f"{t} {v['last']}: 저항 {[x['v'] for x in v['res']]}, 지지 {[x['v'] for x in v['sup']]}")
 

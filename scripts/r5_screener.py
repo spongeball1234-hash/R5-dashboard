@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """R5 대시보드 검색기
-나스닥 100(또는 내 종목 목록)을 훑어서 조건에 맞는 종목을 scan.json 으로 저장해요.
+나스닥 100과 S&P 500(또는 내 종목 목록)을 훑어서 조건에 맞는 종목을 scan.json 으로 저장해요.
+--bars 폴더를 주면 종목마다 최근 300거래일 봉도 저장해요. 전문가 탭이 이걸 읽어서 바로 분석해요.
 대시보드 '검색' 탭의 [결과 불러오기]에서 이 파일을 고르면 카드로 보여요.
 
 설치:  pip install yfinance pandas lxml
@@ -19,15 +20,26 @@ P = dict(
     base_flat=0.05,       # 30주선 기울기: 12주 동안 ±5% 이내면 '평평'
     base_range=0.28,      # 횡보 구간 고가/저가 폭 28% 이하
     cross_days=3,         # 최근 3거래일 안에 200일선을 위로 뚫음
-    st2_vol=1.5,          # 2단계: 돌파 주 거래량이 10주 평균의 1.5배 이상
+    s12_weeks=12,         # 1단계(바닥 횡보)로 볼 최소 기간(주)
+    s12_flat=0.06,        # 그동안 30주선 변화가 ±6% 이내면 '평평'
+    s12_near=0.10,        # 주봉 종가가 30주선 ±10% 안에 머문 주가
+    s12_near_min=0.75,    #   전체의 75% 이상
+    s12_below=2,          # 30주선 아래로 내려간 주가 2주 이상(위아래로 오가는 바닥)
+    s12_range=0.35,       # 횡보 구간 고가/저가 폭 35% 이하
+    s12_recent=3,         # 돌파가 최근 3주 안
+    s12_vol=1.5,          # 돌파 주 하루 평균 거래량이 횡보 구간의 1.5배 이상(2배면 '강함')
+    s12_ext=0.15,         # 지금 가격이 횡보 고점보다 15% 넘게 오르면 뺌(너무 늦음)
+    pre2_gap=0.05,        # 2단계 직전: 횡보 고점 아래 5% 안까지 올라옴
     gc_days=5,            # 골든크로스: 최근 5거래일 안
     spark_days=160,       # 카드 차트에 넣을 일수
 )
 PRESETS = {
+    'stage12': {'name': '1→2단계 돌파',
+                'desc': '30주선이 평평한 바닥(1단계)을 12주 넘게 다지다가, 최근 3주 안에 횡보 고점과 30주선을 거래량을 싣고 넘은 종목'},
+    'pre2':    {'name': '2단계 직전',
+                'desc': '1단계 바닥을 다지는 중인데 횡보 고점 5% 아래까지 올라왔고, 30주선이 고개를 들고, 시장보다 힘이 세지는 종목'},
     'base200': {'name': '횡보 후 200일선 돌파',
                 'desc': '30주선 근처에서 12주 넘게 옆으로 가다가, 최근 3거래일 안에 200일선을 위로 뚫은 종목'},
-    'stage2':  {'name': '2단계 진입',
-                'desc': '주봉이 30주선을 위로 넘고, 30주선이 고개를 들고, 거래량이 1.5배 넘게 붙은 종목'},
     'golden':  {'name': '골든크로스',
                 'desc': '최근 5거래일 안에 50일선이 200일선을 위로 넘은 종목'},
 }
@@ -54,6 +66,35 @@ def nasdaq100():
     except Exception:
         return {}
 
+SPX_NAME = 'S&P 500'
+
+def sp500():
+    try:
+        import requests, io
+        html = requests.get('https://en.wikipedia.org/wiki/List_of_S%26P_500_companies',
+                            headers={'User-Agent': 'r5-screener'}, timeout=20).text
+        for t in pd.read_html(io.StringIO(html)):
+            if 'Symbol' in t.columns and 480 <= len(t) <= 520:
+                nm = t['Security'] if 'Security' in t.columns else t['Symbol']
+                return dict(zip(t['Symbol'].astype(str).str.replace('.', '-'), nm.astype(str)))
+        print('S&P 500 표를 못 찾았어요.', file=sys.stderr)
+    except Exception as e:
+        print('S&P 500 목록을 못 받아왔어요:', e, file=sys.stderr)
+    return {}
+
+def extra_list():
+    """저장소 맨 위 tickers.txt 에 적은 종목(한 줄에 하나, # 뒤는 메모)"""
+    p = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'tickers.txt')
+    out = {}
+    try:
+        for l in open(p, encoding='utf-8'):
+            l = l.split('#')[0].strip().upper()
+            if l and len(l) <= 12 and all(ch.isalnum() or ch in '.-^=' for ch in l):
+                out[l] = ''
+    except FileNotFoundError:
+        pass
+    return out
+
 def load(tickers):
     import yfinance as yf
     df = yf.download(tickers, period='2y', interval='1d', auto_adjust=True,
@@ -62,7 +103,7 @@ def load(tickers):
     def take(t, d):
         try:
             d = d.dropna(subset=['Close'])
-            if len(d) > 260:
+            if len(d) > 60:
                 out[t] = d[['Open', 'High', 'Low', 'Close', 'Volume']].copy()
         except Exception:
             pass
@@ -88,12 +129,105 @@ def load(tickers):
 def r(x, n=2):
     return None if x is None or (isinstance(x, float) and math.isnan(x)) else round(float(x), n)
 
-def check(d):
+def weekly(d):
+    w = d.resample('W-FRI').agg({'High': 'max', 'Low': 'min', 'Close': 'last', 'Volume': 'mean'}).dropna()
+    w['D'] = pd.Series(d.index, index=d.index).resample('W-FRI').last().reindex(w.index)
+    return w
+
+def stage_of(w, ma):
+    """지금 몇 단계인지: 30주선 기울기(4주)와 가격 위치로 정해요"""
+    m = ma.dropna()
+    if len(m) < 25:
+        return None
+    s = m.iloc[-1] / m.iloc[-5] - 1
+    p = w['Close'].iloc[-1]
+    if s > 0.005:
+        return 2 if p > m.iloc[-1] else 3
+    if s < -0.005:
+        return 4 if p < m.iloc[-1] else 1
+    return 3 if m.iloc[-1] > m.iloc[-21] * 1.05 else 1
+
+def stage_info(w, ma, rs):
+    out = {'stage': stage_of(w, ma)}
+    if rs is not None and len(rs.dropna()) > 14:
+        out['rs'] = r(rs.iloc[-1] * 100, 1)
+        out['rs_up'] = bool(rs.iloc[-1] > rs.iloc[-14])
+    return out
+
+def base_ok(bw, bm):
+    """1단계 바닥인지: 30주선 평평, 그 근처를 오가고, 폭이 좁음"""
+    n = len(bw)
+    if n < P['s12_weeks'] or bm.isna().any():
+        return None
+    flat = bm.iloc[-1] / bm.iloc[0] - 1
+    dev = bw['Close'] / bm - 1
+    near = int((dev.abs() <= P['s12_near']).sum())
+    below = int((dev < 0).sum())
+    rng = bw['High'].max() / bw['Low'].min() - 1
+    if abs(flat) <= P['s12_flat'] and near >= P['s12_near_min'] * n and below >= P['s12_below'] and rng <= P['s12_range']:
+        return dict(base_in=near, base_flat=r(flat * 100, 1), base_range=r(rng * 100, 1),
+                    base_lo=r(bw['Low'].min()), base_hi=r(bw['High'].max()), base_top=r(bw['Close'].max()),
+                    base_from=str(bw['D'].iloc[0].date() - dt.timedelta(days=4)), base_weeks=n)
+    return None
+
+def stage12(w, ma, rs, c):
+    nb = P['s12_weeks']
+    for j in range(1, P['s12_recent'] + 1):
+        k = len(w) - j
+        if k - nb < 30:
+            break
+        b = base_ok(w.iloc[k - nb:k], ma.iloc[k - nb:k])
+        if not b:
+            continue
+        wc, m = w['Close'].iloc[k], ma.iloc[k]
+        top = w['Close'].iloc[k - nb:k].max()
+        if not (wc > top and wc > m):
+            continue
+        if ma.iloc[k] < ma.iloc[k - 4] * 0.995:
+            continue
+        vx = w['Volume'].iloc[k] / w['Volume'].iloc[k - nb:k].mean()
+        if vx < P['s12_vol']:
+            continue
+        rs_up = rs is not None and not math.isnan(rs.iloc[k]) and rs.iloc[k] > rs.iloc[k - 13]
+        if not rs_up:
+            continue
+        last = c.iloc[-1]
+        if last > top * (1 + P['s12_ext']) or last < ma.iloc[-1]:
+            continue
+        b.update(s12_week=str(w['D'].iloc[k].date()), s12_vol=r(vx, 1), s12_ma=('up' if ma.iloc[k] > ma.iloc[k - 4] * 1.005 else 'flat'),
+                 s12_over=r((last / top - 1) * 100, 1))
+        return b
+    return None
+
+def pre2(w, ma, rs, c):
+    nb = P['s12_weeks']
+    k = len(w) - 1
+    b = base_ok(w.iloc[k - nb:k], ma.iloc[k - nb:k])
+    if not b:
+        return None
+    top = w['Close'].iloc[k - nb:k].max()
+    last = c.iloc[-1]
+    if not (top * (1 - P['pre2_gap']) <= last <= top and last > ma.iloc[k]):
+        return None
+    if ma.iloc[k] < ma.iloc[k - 4] * 0.995:
+        return None
+    if rs is None or math.isnan(rs.iloc[k]) or not rs.iloc[k] > rs.iloc[k - 13]:
+        return None
+    b.update(pre_gap=r((top / last - 1) * 100, 1))
+    return b
+
+def check(d, spy_w=None):
+    if len(d) < 260:
+        return None
     c, v = d['Close'], d['Volume']
     s50, s150, s200 = c.rolling(50).mean(), c.rolling(150).mean(), c.rolling(200).mean()
     vol50 = v.rolling(50).mean()
-    w = d.resample('W-FRI').agg({'High': 'max', 'Low': 'min', 'Close': 'last', 'Volume': 'sum'}).dropna()
+    w = weekly(d)
     w30 = w['Close'].rolling(30).mean()
+    rs = None
+    if spy_w is not None:   # 시장(SPY) 대비 힘: (종목/SPY)를 52주 평균과 비교 (맨스필드 RS)
+        x = (w['Close'] / spy_w.reindex(w.index)).astype(float)
+        rs = x / x.rolling(52).mean() - 1
     hits, info = [], {}
 
     # 1) 횡보 후 200일선 돌파
@@ -115,17 +249,16 @@ def check(d):
             hits.append('base200')
             info.update(brk=str(c.index[-i].date()), brk_vol=r(v.iloc[-i] / vol50.iloc[-i], 1))
 
-    # 2) 2단계 진입 (주봉)
-    if len(w) > 45:
-        for j in (1, 2):
-            wc, wp = w['Close'].iloc[-j], w['Close'].iloc[-j-1]
-            m, mp = w30.iloc[-j], w30.iloc[-j-1]
-            up = w30.iloc[-j] >= w30.iloc[-j-4]
-            vx = w['Volume'].iloc[-j] / w['Volume'].iloc[-j-10:-j].mean()
-            top = w['Close'].iloc[-j-12:-j].max()
-            if wc > m and wp <= mp and up and vx >= P['st2_vol'] and wc > top:
-                hits.append('stage2'); info.update(st2_week=str(w.index[-j].date()), st2_vol=r(vx, 1))
-                break
+    # 2) 1→2단계 돌파, 2단계 직전 (주봉, 와인스타인 단계)
+    if len(w) > 60:
+        info.update(stage_info(w, w30, rs))
+        hit12 = stage12(w, w30, rs, c)
+        if hit12:
+            hits.append('stage12'); info.update(hit12)
+        else:
+            hp = pre2(w, w30, rs, c)
+            if hp:
+                hits.append('pre2'); info.update(hp)
 
     # 3) 골든크로스
     for i in range(1, P['gc_days'] + 1):
@@ -143,19 +276,43 @@ def check(d):
                 c=[r(x) for x in c.iloc[-n:]], m200=[r(x) for x in s200.iloc[-n:]],
                 m150=[r(x) for x in s150.iloc[-n:]], **info)
 
-def scan(data, names, universe):
+def scan(data, names, universe, only=None):
     hits = []
+    bw = weekly(data['SPY'])['Close'] if 'SPY' in data else None
     for t, d in data.items():
+        if only is not None and t not in only:
+            continue
         try:
-            h = check(d)
+            h = check(d, bw)
         except Exception as e:
             print(t, '건너뜀:', e, file=sys.stderr); continue
         if h:
             hits.append(dict(t=t, name=names.get(t, ''), **h))
-    hits.sort(key=lambda h: (-len(h['hit']), h['t']))
-    last = max((str(d.index[-1].date()) for d in data.values()), default='')
+    order = list(PRESETS)
+    hits.sort(key=lambda h: (min(order.index(k) for k in h['hit']), -len(h['hit']), h['t']))
+    last = max((str(d.index[-1].date()) for t, d in data.items() if only is None or t in only), default='')
     return dict(v=1, asof=last, made=dt.datetime.now().strftime('%Y-%m-%d %H:%M'),
-                universe=universe, count=len(data), presets=PRESETS, params=P, hits=hits)
+                universe=universe, count=len(only) if only is not None else len(data), presets=PRESETS, params=P, hits=hits)
+
+def save_bars(data, names, folder, days=300):
+    """전문가 탭이 읽을 종목별 봉 파일. 한 종목에 15KB 정도예요"""
+    os.makedirs(folder, exist_ok=True)
+    idx = {}
+    for t, d in data.items():
+        d = d.tail(days)
+        if len(d) < 60:
+            continue
+        nd = 0 if d['Close'].iloc[-1] >= 1000 else 2 if d['Close'].iloc[-1] >= 10 else 3
+        rr = lambda s: [None if math.isnan(x) else round(float(x), nd) for x in s]
+        o = dict(t=t, n=names.get(t, ''), asof=str(d.index[-1].date()), d=[str(x.date()) for x in d.index],
+                 o=rr(d['Open']), h=rr(d['High']), l=rr(d['Low']), c=rr(d['Close']),
+                 v=[0 if math.isnan(x) else int(x) for x in d['Volume']])
+        with open(os.path.join(folder, t.replace('/', '_') + '.json'), 'w', encoding='utf-8') as f:
+            json.dump(o, f, ensure_ascii=False, separators=(',', ':'))
+        idx[t] = names.get(t, '')
+    with open(os.path.join(folder, 'index.json'), 'w', encoding='utf-8') as f:
+        json.dump(dict(v=1, made=dt.datetime.now().strftime('%Y-%m-%d %H:%M'), list=idx), f, ensure_ascii=False, separators=(',', ':'))
+    return len(idx)
 
 def discord(res, path):
     url = os.environ.get('DISCORD_WEBHOOK_URL')
@@ -164,7 +321,8 @@ def discord(res, path):
     import requests
     lines = [f"검색기 {res['asof']} · {res['universe']} {res['count']}종목 중 {len(res['hits'])}개"]
     for h in res['hits'][:15]:
-        lines.append(f"{h['t']} {', '.join(PRESETS[k]['name'] for k in h['hit'])} · 200일선 대비 {h['over200']:+}%")
+        st = f" · 지금 {h['stage']}단계" if h.get('stage') else ''
+        lines.append(f"{h['t']} {', '.join(PRESETS[k]['name'] for k in h['hit'])}{st} · 200일선 대비 {h['over200']:+}%")
     with open(path, 'rb') as f:   # scan.json 을 같이 붙여서, 휴대폰에서 받아 대시보드에 불러올 수 있게
         requests.post(url, data={'content': '\n'.join(lines)[:1900]},
                       files={'file': ('scan.json', f, 'application/json')}, timeout=30)
@@ -173,18 +331,37 @@ if __name__ == '__main__':
     ap = argparse.ArgumentParser()
     ap.add_argument('--tickers', help='종목 목록 파일(한 줄에 하나)')
     ap.add_argument('--out', default='scan.json')
+    ap.add_argument('--bars', help='종목별 봉을 저장할 폴더(전문가 탭용)')
     a = ap.parse_args()
     if a.tickers:
         names = {l.strip().upper(): '' for l in open(a.tickers, encoding='utf-8') if l.strip()}
         uni = '내 종목 목록'
+        scan_set = set(names)
     else:
-        names, uni = nasdaq100(), '나스닥 100'
+        ndx, spx = nasdaq100(), sp500()
+        names = {**spx, **ndx}
         if not names:
             sys.exit('--tickers 로 종목 목록 파일을 주세요.')
-    res = scan(load(list(names)), names, uni)
+        uni = '나스닥 100 · S&P 500' if spx else '나스닥 100'
+        scan_set = set(names)
+    allnames = dict(names)
+    if a.bars:   # 전문가 탭에서 볼 ETF, 한국 큰 종목, tickers.txt 종목도 같이 받아요
+        try:
+            from r5_prices import ETF, KR
+            for k, v in {**ETF, **KR}.items():
+                allnames.setdefault(k, v)
+        except Exception as e:
+            print('ETF 목록 못 읽음', e, file=sys.stderr)
+        for k in extra_list():
+            allnames.setdefault(k, '')
+    allnames.setdefault('SPY', 'S&P 500')
+    data = load(list(allnames))
+    res = scan(data, allnames, uni, only=scan_set)
     with open(a.out, 'w', encoding='utf-8') as f:
         json.dump(res, f, ensure_ascii=False, separators=(',', ':'))
     print(f"{res['asof']} 기준 {res['count']}종목 중 {len(res['hits'])}개 → {a.out}")
     for h in res['hits']:
-        print(' ', h['t'], ', '.join(PRESETS[k]['name'] for k in h['hit']))
+        print(' ', h['t'], ', '.join(PRESETS[k]['name'] for k in h['hit']), h.get('stage'))
+    if a.bars:
+        print('봉 파일', save_bars(data, allnames, a.bars), '개 →', a.bars)
     discord(res, a.out)

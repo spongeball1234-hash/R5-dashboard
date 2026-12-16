@@ -373,6 +373,18 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none}
 .fl .bt div{background:light-dark(#f4f5f0,#212226);border-radius:14px;padding:10px}
 .fl .bt b{display:block;font-size:17px;margin-top:2px}
 .fl .head{font-size:19px;font-weight:700;line-height:1.45;margin:2px 0 0}
+.fl .ifl{list-style:none;margin:12px 0 0;padding:0}
+.fl .ifl li{padding:12px 0;border-top:1px solid var(--line)}
+.fl .ifl .t{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.fl .ifl .n{font-weight:700;font-size:15px}
+.fl .ifl .v{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums}
+.fl .ifl .r{display:flex;align-items:center;gap:10px}
+.fl .ifl svg{width:92px;height:34px;flex:none}
+.fl .ifl .b{display:inline-block;font-size:12.5px;font-weight:700;border-radius:999px;padding:3px 9px;margin-left:6px;background:light-dark(#f1f2f6,#1c2236);color:var(--sub)}
+.fl .ifl .b.cool{background:light-dark(#e3ecff,#22304f);color:var(--dn)}
+.fl .ifl .b.heat{background:light-dark(#ffe3e6,#4a1c22);color:var(--up)}
+.fl .ifl p{margin:6px 0 0;font-size:14px;line-height:1.5;color:var(--ink)}
+.fl .ifl small{display:block;margin-top:4px;font-size:13px;color:var(--sub)}
 .fl .st.rw{cursor:pointer;border-radius:10px}
 .fl .st.rw:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .fl .sc{display:flex;gap:6px;overflow-x:auto;margin:6px -4px 10px;padding:2px 4px;scrollbar-width:none}
@@ -678,6 +690,12 @@ nav.tb .wrap{gap:2px}
    <div class="hd"><h2 id="nwh">지금 상황</h2><span class="lbl">최근 4주 변화</span></div>
    <ul class="nw" id="nwl"></ul>
   </section>
+  <section class="card" aria-labelledby="ifh" id="ifcard" hidden>
+   <div class="hd"><h2 id="ifh">물가</h2><span class="lbl" id="ifd"></span></div>
+   <p class="head" id="ifhead"></p>
+   <ul class="ifl" id="ifl"></ul>
+   <p class="lbl" style="margin:10px 0 0">숫자는 1년 전보다 물가가 얼마나 올랐는지예요. 근원은 값이 크게 흔들리는 식품과 에너지를 뺀 거예요. 연준 목표는 PCE 2%예요. 발표가 시장 예상보다 높으면 금리 인하가 늦어질 수 있어 나스닥에 부담이 되는 편이에요.</p>
+  </section>
   <section class="card" aria-labelledby="hsh">
    <h2 id="hsh">과거 비슷한 때 나스닥 100은</h2>
    <p class="lbl" id="hssub" style="margin:4px 0 0"></p>
@@ -711,7 +729,7 @@ nav.tb .wrap{gap:2px}
    <p class="head sct" id="sct"></p>
    <svg class="kc" id="scs" viewBox="0 0 320 200" role="img" aria-labelledby="scdesc"><desc id="scdesc">고른 섹터의 1년 종가와 50일선, 200일선, 52주 신고가 날</desc></svg>
    <div class="lg"><span><i style="background:var(--ink)"></i>종가</span><span><i style="background:#e07a00"></i>50일선</span><span><i style="background:#7b4fd0"></i>200일선</span><span><i class="dot"></i>52주 신고가</span></div>
-   <ul class="nw" id="scf"></ul>
+   <ul class="nw" id="secf"></ul>
   </section>
   <section class="card" aria-labelledby="smh">
    <div class="hd"><h2 id="smh">섹터 차트 모아 보기</h2><span class="lbl">1년</span></div>
@@ -780,11 +798,12 @@ nav.tb .wrap{gap:2px}
   <section class="card" aria-labelledby="aih">
    <h2 id="aih">종목 넣기</h2>
    <form class="tkin" id="tkf" autocomplete="off">
-    <input id="tkq" aria-label="종목 코드" placeholder="예: NVDA" maxlength="12">
+    <input id="tkq" aria-label="종목 코드나 이름" placeholder="예: NVDA, TQQQ, 005930" maxlength="20">
     <button class="btn" type="submit">보기</button>
    </form>
    <div class="chips" id="tkchips" aria-label="저장된 분석"></div>
    <div id="aimsg" aria-live="polite"></div>
+   <p class="lbl" style="margin:8px 0 0">나스닥 100, S&amp;P 500, 자주 보는 ETF, 한국 큰 종목은 넣으면 바로 계산해요. 추세선·피보나치·이동평균·거래량·30주선 단계 다섯 전문가와 회의론자가 같은 규칙으로 봐요.</p>
   </section>
 
   <section class="card fin" aria-labelledby="finh">
@@ -835,7 +854,7 @@ nav.tb .wrap{gap:2px}
     <div id="aimsg2" style="font-size:14px;margin-top:8px;min-height:1.4em" aria-live="polite"></div>
    </details>
   </section>
-  <p class="note">투자 판단은 본인 몫이에요. 이 화면은 붙여 넣은 분석을 보기 좋게 보여 주기만 해요.</p>
+  <p class="note">투자 판단은 본인 몫이에요. 자동 분석은 가격과 거래량만 보고 정해진 규칙으로 계산한 참고용이에요. 실적, 뉴스, 재무는 보지 않아요. 붙여 넣은 클로드 코드 분석은 그대로 보여 줘요.</p>
  </section>
 
 
@@ -1183,11 +1202,11 @@ function aiValid(a){
   return'';
 }
 function chips(){
-  const ks=Object.keys(AIDB);
+  const ks=[...(AIUSER?Object.keys(AIDB):[]),...rget(),...Object.keys(AUTO)].filter((k,i,a)=>a.indexOf(k)===i).slice(0,12);if(!ks.length&&!AIUSER)ks.push(...Object.keys(AIDB));
   $('tkchips').innerHTML=ks.map(k=>`<button type="button" data-k="${esc(k)}" aria-pressed="${k===AICUR}">${esc(k)}</button>`).join('');
 }
 function aiRender(k){
-  const a=AIDB[k];if(!a)return;if(AICUR!==k)XSEL='final';AICUR=k;chips();
+  const a=AIGET(k);if(!a)return;if(AICUR!==k)XSEL='final';AICUR=k;chips();
   const f=a.final,c=vcls(f.verdict);
   $('finv').innerHTML=`<span class="vd ${c}" style="font-size:22px;padding:6px 14px">${esc(f.verdict)}</span>`;
   $('finc').textContent=f.confidence!=null?f.confidence+'%':'-';
@@ -1208,14 +1227,15 @@ function aiRender(k){
   $('skl').innerHTML=s&&Array.isArray(s.risks)?s.risks.map(r=>`<li>${esc(r)}</li>`).join(''):'';
   const d=a.asOf?parseD(String(a.asOf).slice(0,10)):null;
   const ds=d&&!isNaN(d)?`${d.getMonth()+1}월 ${d.getDate()}일`:'';
-  TABS.ai=['전문가 분석',`${a.ticker}${a.name?' · '+a.name:''}${ds?' · '+ds:''}`,AIUSER?'내 분석':'샘플 데이터'];
-  $('aiwarn').textContent=AIUSER?`지금가 ${fp(a.price)} 기준이에요`:'샘플 데이터예요. 실제 분석이 아니에요';
+  const src=a.auto?'자동 계산':AIUSER?'내 분석':'샘플 데이터';
+  TABS.ai=['전문가 분석',`${a.ticker}${a.name?' · '+a.name:''}${ds?' · '+ds:''}`,src];
+  $('aiwarn').textContent=a.auto?`${ds} 종가 ${fp(a.price)} 기준 · 가격과 거래량으로 규칙 계산한 참고용이에요`:AIUSER?`지금가 ${fp(a.price)} 기준이에요`:'샘플 데이터예요. 실제 분석이 아니에요';
   if(location.hash==='#ai'){$('ttl').textContent=TABS.ai[0];$('asof').textContent=TABS.ai[1];$('src').textContent=TABS.ai[2]}
   $('aimsg').textContent='';
 }
-$('tkf').addEventListener('submit',ev=>{ev.preventDefault();const k=$('tkq').value.trim().toUpperCase();if(!k)return;
-  if(AIDB[k]){aiRender(k);$('tkq').value=''}else $('aimsg').textContent=`${k} 분석은 아직 없어요. 클로드 코드 결과를 아래에 붙여 넣어 주세요.`});
-$('tkchips').addEventListener('click',ev=>{const b=ev.target.closest('button');if(b)aiRender(b.dataset.k)});
+$('tkf').addEventListener('submit',ev=>{ev.preventDefault();const q=$('tkq').value.trim();if(!q)return;const k=q.toUpperCase();
+  if(AIUSER&&AIDB[k]){aiRender(k);$('tkq').value=''}else autoRun(q)});
+$('tkchips').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;const k=b.dataset.k;if(AIGET(k)&&(AIUSER&&AIDB[k]||AUTO[k]))aiRender(k);else autoRun(k)});
 $('aiex').addEventListener('click',()=>{$('aipaste').value=JSON.stringify(AISAMPLE,null,1)});
 $('aiapply').addEventListener('click',()=>{
   let o;try{o=JSON.parse($('aipaste').value)}catch(e){$('aimsg2').textContent='JSON 모양이 맞지 않아요. 괄호와 따옴표를 확인해 주세요.';return}
@@ -1232,6 +1252,206 @@ $('aidel').addEventListener('click',()=>{
   if(!Object.keys(AIDB).length){AIDB={NVDA:AISAMPLE};AIUSER=false;try{localStorage.removeItem(AIKEY)}catch(e){}}else aiSave(AIDB);
   aiRender(Object.keys(AIDB)[0]);$('aimsg2').textContent='지웠어요.';
 });
+
+/* ---------- 자동 분석: 종목을 넣으면 매일 받아 둔 봉(data/bars)으로 바로 계산해요 ---------- */
+const AUTO={},RKEY='r5airecent';let BIDX=null,BMKT=null;
+const rget=()=>{try{const a=JSON.parse(localStorage.getItem(RKEY)||'[]');return Array.isArray(a)?a.filter(x=>typeof x==='string'&&x.length<16).slice(0,8):[]}catch(e){return[]}};
+const rput=t=>{const a=[t,...rget().filter(x=>x!==t)].slice(0,8);try{localStorage.setItem(RKEY,JSON.stringify(a))}catch(e){}};
+const AIGET=k=>(AIUSER&&AIDB[k])||AUTO[k]||(!AIUSER?AIDB[k]:null);
+const rp=v=>v==null||!isFinite(v)?null:Math.abs(v)>=1000?Math.round(v):Math.abs(v)>=10?+v.toFixed(2):+v.toFixed(3);
+const pc=v=>(v*100).toFixed(1).replace(/\.0$/,'');
+function sma(a,p){const o=new Array(a.length).fill(null);let s=0;for(let i=0;i<a.length;i++){s+=a[i];if(i>=p)s-=a[i-p];if(i>=p-1)o[i]=s/p}return o}
+function bvalid(o){
+  if(!o||!Array.isArray(o.d)||!Array.isArray(o.c))return null;const n=o.d.length;
+  if(n<60||['o','h','l','c','v'].some(k=>!Array.isArray(o[k])||o[k].length!==n))return null;
+  const B={t:String(o.t||'').slice(0,16),n:String(o.n||'').slice(0,40),d:[],o:[],h:[],l:[],c:[],v:[]};
+  for(let i=0;i<n;i++){const c=+o.c[i];if(!/^\d{4}-\d{2}-\d{2}$/.test(String(o.d[i]))||!isFinite(c)||c<=0)continue;
+    const op=isFinite(+o.o[i])&&o.o[i]!=null?+o.o[i]:c;B.d.push(String(o.d[i]));B.c.push(c);B.o.push(op);
+    B.h.push(isFinite(+o.h[i])&&o.h[i]!=null?Math.max(+o.h[i],c,op):Math.max(c,op));B.l.push(isFinite(+o.l[i])&&o.l[i]!=null?Math.min(+o.l[i],c,op):Math.min(c,op));B.v.push(Math.max(0,+o.v[i]||0))}
+  return B.c.length>=60?B:null;
+}
+function atrOf(B,p=14){const n=B.c.length;let s=0,k=0;for(let i=Math.max(1,n-p);i<n;i++){s+=Math.max(B.h[i]-B.l[i],Math.abs(B.h[i]-B.c[i-1]),Math.abs(B.l[i]-B.c[i-1]));k++}return k?s/k:0}
+function rsiOf(c,p=14){let g=0,l=0;const n=c.length;for(let i=Math.max(1,n-p*5);i<n;i++){const d=c[i]-c[i-1];const up=Math.max(d,0),dn=Math.max(-d,0);
+  if(i<Math.max(1,n-p*5)+p){g+=up/p;l+=dn/p}else{g=(g*(p-1)+up)/p;l=(l*(p-1)+dn)/p}}return l===0?100:100-100/(1+g/l)}
+function pivots(a,s,lo){const n=a.length,o=[];for(let i=s+3;i<=n-4;i++){let ok=true;for(let j=Math.max(s,i-5);j<=Math.min(n-1,i+3);j++){if(j!==i&&(lo?a[j]<a[i]:a[j]>a[i])){ok=false;break}}if(ok)o.push(i)}return o}
+const V={buy:'매수',hold:'관망',no:'비추천'};
+function ex(role,v,conf,entry,stop,target,reason,draw){return{role,verdict:V[v],confidence:Math.round(Math.max(30,Math.min(85,conf))),entry,stop,target,reason,draw:draw||[]}}
+function upTarget(B,from,c,stop){let hi=0;for(let i=from;i<B.c.length;i++)hi=Math.max(hi,B.h[i]);return hi>c*1.03?rp(hi):rp(c+2*(c-stop))}
+
+function exTrend(B,S){
+  const n=B.c.length,c=B.c[n-1],A=atrOf(B),last=n-1;
+  const lows=pivots(B.l,S,true),highs=pivots(B.h,S,false);
+  let best=null;
+  for(const j of lows.slice().reverse()){if(j<n-70)break;for(const i of lows){if(j-i<8||B.l[i]>=B.l[j])continue;
+    const sl=(B.l[j]-B.l[i])/(j-i),L=t=>B.l[i]+sl*(t-i);let bad=0;
+    for(let t=i+1;t<=n-6;t++)if(B.c[t]<L(t)*.985)bad++;
+    if(bad<=2&&(!best||i<best.i||(i===best.i&&j>best.j))){best={i,j,sl,L};}
+  }}
+  if(best){const L=best.L(last),dist=c/L-1,stop=rp(L-A),D=[{type:'trend',from:[B.d[best.i],rp(B.l[best.i])],to:[B.d[best.j],rp(B.l[best.j])],label:`${krD(B.d[best.i])} 저점부터 이은 상승 추세선`},{type:'mark',at:[B.d[best.j],rp(B.l[best.j])],label:'두 번째 저점'}];
+    if(dist<-.015)return ex('추세선','no',60+Math.min(20,-dist*400),null,null,null,`${krD(B.d[best.i])}과 ${krD(B.d[best.j])} 저점을 이은 상승 추세선(지금 약 ${fp(rp(L))})을 ${pc(-dist)}% 밑돌고 있어요. 추세가 깨진 쪽으로 봐요.`,D);
+    if(dist<0)return ex('추세선','hold',50,rp(L*1.005),stop,upTarget(B,best.i,c,stop),`상승 추세선(약 ${fp(rp(L))})을 살짝 밑돌았어요. 며칠 안에 다시 올라서는지 봐야 해요.`,D);
+    if(dist<=.05){const en=dist<=.02?rp(c):rp(L*1.01);return ex('추세선','buy',75-dist*300,en,stop,upTarget(B,best.i,c,stop),`${krD(B.d[best.i])}과 ${krD(B.d[best.j])} 저점을 이은 상승 추세선(지금 약 ${fp(rp(L))}) 바로 위 ${pc(dist)}% 자리예요. 선을 지키면 사고, 선 아래로 닫히면 손절해요.`,D)}
+    return ex('추세선','hold',55,rp(L*1.01),stop,upTarget(B,best.i,c,stop),`상승 추세선(약 ${fp(rp(L))})보다 ${pc(dist)}% 위에 있어요. 추세는 살아 있지만 선 근처로 눌릴 때 사는 게 손익비가 좋아요.`,D);
+  }
+  let dn=null;
+  for(const j of highs.slice().reverse()){if(j<n-70)break;for(const i of highs){if(j-i<8||B.h[i]<=B.h[j])continue;
+    const sl=(B.h[j]-B.h[i])/(j-i),L=t=>B.h[i]+sl*(t-i);let bad=0;
+    for(let t=i+1;t<=n-6;t++)if(B.c[t]>L(t)*1.015)bad++;
+    if(bad<=2&&(!dn||i<dn.i||(i===dn.i&&j>dn.j)))dn={i,j,L};
+  }}
+  if(dn){const L=dn.L(last),D=[{type:'trend',from:[B.d[dn.i],rp(B.h[dn.i])],to:[B.d[dn.j],rp(B.h[dn.j])],label:`${krD(B.d[dn.i])} 고점부터 이은 하락 추세선`}];
+    if(c>L*1.01){let lo=Infinity;for(let t=dn.j;t<n;t++)lo=Math.min(lo,B.l[t]);const stop=rp(Math.min(lo,L-A));
+      D.push({type:'mark',at:[B.d[last],rp(c)],label:'하락 추세선 돌파'});
+      return ex('추세선','buy',62,rp(c),stop,upTarget(B,dn.i,c,stop),`${krD(B.d[dn.i])}부터 누르던 하락 추세선(약 ${fp(rp(L))})을 위로 뚫었어요. 다시 선 아래로 들어오면 틀린 거예요.`,D)}
+    return ex('추세선','no',62,rp(L*1.01),null,null,`${krD(B.d[dn.i])}과 ${krD(B.d[dn.j])} 고점을 이은 하락 추세선(약 ${fp(rp(L))}) 아래에 있어요. 이 선을 넘기 전엔 사지 않아요.`,D);
+  }
+  return ex('추세선','hold',40,null,null,null,'최근 6개월에 뚜렷하게 이어지는 추세선이 없어요. 옆으로 움직이는 구간으로 봐요.',[]);
+}
+
+function exFib(B,S){
+  const n=B.c.length,c=B.c[n-1];let hiI=S,loI=S;for(let i=S;i<n;i++){if(B.h[i]>B.h[hiI])hiI=i;if(B.l[i]<B.l[loI])loI=i}
+  const hi=B.h[hiI],lo=B.l[loI],R=hi-lo,lv=f=>hi-R*f;
+  const D=[{type:'fib',low:[B.d[loI],rp(lo)],high:[B.d[hiI],rp(hi)],label:loI<hiI?`${krD(B.d[loI])} 저점 → ${krD(B.d[hiI])} 고점`:`${krD(B.d[hiI])} 고점 → ${krD(B.d[loI])} 저점`}];
+  if(R/lo<.08)return ex('피보나치','hold',40,null,null,null,'최근 6개월 움직임이 8%도 안 돼서 되돌림 자리를 잡기 어려워요.',D);
+  if(loI<hiI){const rr=(hi-c)/R;
+    if(rr<.236)return ex('피보나치','hold',55,rp(lv(.382)),rp(lv(.618)*.99),rp(hi+R*.272),`고점(${fp(rp(hi))}) 근처예요. 상승폭의 ${pc(rr)}%만 되돌려 아직 얕아요. 38.2% 자리(약 ${fp(rp(lv(.382)))})까지 기다리는 게 좋아요.`,D);
+    if(rr<=.5)return ex('피보나치','buy',70,rp(c),rp(lv(.618)*.985),[rp(hi),rp(hi+R*.272)],`${krD(B.d[loI])}~${krD(B.d[hiI])} 상승폭의 ${pc(rr)}%를 되돌려 38.2~50% 자리에 와 있어요. 61.8%(약 ${fp(rp(lv(.618)))}) 아래로 닫히면 틀린 거예요.`,D);
+    if(rr<=.65)return ex('피보나치','buy',60,rp(c),rp(lv(.786)*.985),[rp(hi)],`상승폭의 ${pc(rr)}%를 되돌려 61.8% 근처예요. 많이 쓰는 마지막 지지 자리라 78.6%(약 ${fp(rp(lv(.786)))})를 손절로 잡아요.`,D);
+    if(rr<=.786)return ex('피보나치','hold',50,rp(lv(.618)),rp(lv(.786)*.985),[rp(hi)],`상승폭의 ${pc(rr)}%를 되돌린 깊은 조정이에요. 61.8%(약 ${fp(rp(lv(.618)))}) 위로 다시 올라오는지 먼저 봐요.`,D);
+    return ex('피보나치','no',65,null,null,null,`${krD(B.d[loI])}부터 오른 폭의 ${pc(rr)}%를 내줬어요. 상승 흐름이 거의 다 되돌려진 상태예요.`,D);
+  }
+  const rb=(c-lo)/R;
+  if(rb<.382)return ex('피보나치','no',60,rp(lo+R*.382),null,null,`${krD(B.d[hiI])}부터 내린 폭의 ${pc(rb)}%만 되찾은 약한 반등이에요. 38.2%(약 ${fp(rp(lo+R*.382))})를 넘기 전엔 하락 흐름으로 봐요.`,D);
+  if(rb<.618)return ex('피보나치','hold',50,rp(lo+R*.618),rp(lo+R*.382),[rp(hi)],`내린 폭의 ${pc(rb)}%를 되찾았어요. 반등이 61.8%(약 ${fp(rp(lo+R*.618))})에서 막히는 일이 많아 넘는지 봐요.`,D);
+  return ex('피보나치','buy',58,rp(c),rp((lo+R*.5)*.985),[rp(hi)],`${krD(B.d[hiI])}부터 내린 폭의 ${pc(rb)}%를 되찾아 61.8%를 넘었어요. 50%(약 ${fp(rp(lo+R*.5))}) 아래로 다시 내려가면 틀린 거예요.`,D);
+}
+
+function exMA(B,S){
+  const n=B.c.length,c=B.c[n-1],m20=sma(B.c,20),m50=sma(B.c,50),m200=sma(B.c,200),a=m20[n-1],b=m50[n-1],z=m200[n-1];
+  const D=[{type:'ma',period:20,label:'20일선',vals:m20.slice(S).map(rp)},{type:'ma',period:50,label:'50일선',vals:m50.slice(S).map(rp)}];
+  if(z!=null)D.push({type:'ma',period:200,label:'200일선',vals:m200.slice(S).map(rp)});
+  for(let i=n-1;i>Math.max(S,n-40);i--){if(m20[i]!=null&&m50[i]!=null&&m20[i-1]!=null&&m50[i-1]!=null&&(m20[i]>m50[i])!==(m20[i-1]>m50[i-1])){D.push({type:'mark',at:[B.d[i],rp(m20[i])],label:m20[i]>m50[i]?'20일선이 50일선 위로':'20일선이 50일선 아래로'});break}}
+  const up50=m50[n-11]!=null&&b>m50[n-11];
+  if(z==null){
+    if(c>a&&a>b)return ex('이동평균','buy',55,rp(a),rp(b*.98),rp(c+2*(c-b*.98)),'상장한 지 오래되지 않아 200일선은 없어요. 주가가 20일선, 20일선이 50일선 위예요.',D);
+    return ex('이동평균','hold',45,rp(b),null,null,'200일선이 아직 없고 20·50일선 방향도 뚜렷하지 않아요.',D);
+  }
+  if(c>a&&a>b&&b>z&&up50){const en=c>a*1.03?rp(a):rp(c),st=rp(b*.98);return ex('이동평균','buy',72,en,st,rp(en+2*(en-st)),`주가 > 20일선 > 50일선 > 200일선인 정배열이고 50일선도 오르고 있어요.${c>a*1.03?` 20일선(약 ${fp(rp(a))})까지 눌릴 때가 사기 좋아요.`:''}`,D)}
+  if(c<a&&a<b&&b<z&&!up50)return ex('이동평균','no',70,rp(b),null,null,`주가 < 20일선 < 50일선 < 200일선인 역배열이에요. 50일선(약 ${fp(rp(b))})을 되찾기 전엔 쉬어요.`,D);
+  if(c>z){const st=rp(z*.97);
+    if(c>b)return ex('이동평균','hold',55,rp(Math.max(b,a)),st,rp(c+2*(c-st)),`200일선 위에 있지만 ${a<b?'20일선이 50일선 아래로 내려와':'선들이 아직 가지런하지 않아'} 힘이 약해요. 20일선이 다시 50일선 위로 오르는지 봐요.`,D);
+    return ex('이동평균','hold',50,rp(b*1.01),st,rp(b*1.08),`200일선(약 ${fp(rp(z))}) 위지만 50일선(약 ${fp(rp(b))}) 아래로 밀렸어요. 50일선을 되찾을 때까지 기다려요.`,D);
+  }
+  if(c>b)return ex('이동평균','hold',45,rp(z*1.01),rp(b*.97),null,`200일선(약 ${fp(rp(z))}) 아래에서 50일선 위로 반등 중이에요. 200일선을 넘어야 추세가 바뀐 거예요.`,D);
+  return ex('이동평균','no',62,rp(z*1.01),null,null,`50일선과 200일선 아래에 있어요. 큰 흐름이 아래쪽이라 반등을 사기엔 일러요.`,D);
+}
+
+function exVol(B,S){
+  const n=B.c.length,c=B.c[n-1];if(B.v.slice(-60).every(v=>!v))return ex('거래량','hold',35,null,null,null,'이 종목은 거래량 자료가 없어요.',[]);
+  let up=0,un=0,dn=0,dnn=0,obv=0,obv0=0;for(let i=n-20;i<n;i++){const d=B.c[i]-B.c[i-1];if(d>=0){up+=B.v[i];un++;obv+=B.v[i]}else{dn+=B.v[i];dnn++;obv-=B.v[i]}}
+  const ua=un?up/un:0,da=dnn?dn/dnn:0,ud=da?ua/da:9,avg50=B.v.slice(-50).reduce((s,x)=>s+x,0)/50;
+  let sp=null;for(let i=n-1;i>=n-10;i--)if(B.v[i]>=avg50*2){sp=i;break}
+  const D=[{type:'volume'},{type:'span',from:B.d[n-20],to:B.d[n-1],label:'최근 20거래일'}];
+  let ex2='';if(sp!=null){const u=B.c[sp]>=B.c[sp-1];D.push({type:'mark',at:[B.d[sp],rp(B.h[sp])],label:u?'큰 거래량 상승':'큰 거래량 하락'});ex2=` ${krD(B.d[sp])}에 평소의 ${(B.v[sp]/avg50).toFixed(1)}배 거래로 ${u?'올랐어요':'내렸어요'}.`}
+  let lo=Infinity;for(let i=n-10;i<n;i++)lo=Math.min(lo,B.l[i]);const st=rp(lo*.99);
+  if(ud>=1.25&&obv>0)return ex('거래량','buy',58+Math.min(15,(ud-1.25)*20),rp(c),st,rp(c+2*(c-st)),`최근 20거래일 동안 오른 날 거래량이 내린 날의 ${ud.toFixed(1)}배예요. 사는 쪽 힘이 더 세요.${ex2}`,D);
+  if(ud<=.8&&obv<0)return ex('거래량','no',58+Math.min(15,(1/ud-1.25)*20),null,null,null,`최근 20거래일 동안 내린 날 거래량이 오른 날의 ${(1/ud).toFixed(1)}배예요. 파는 쪽 힘이 더 세요.${ex2}`,D);
+  return ex('거래량','hold',45,null,null,null,`최근 20거래일 오른 날과 내린 날 거래량이 비슷해요(${ud.toFixed(1)}배). 어느 쪽도 힘을 싣지 않았어요.${ex2}`,D);
+}
+
+function weeksOf(B){const W=[];let key=null;
+  for(let i=0;i<B.c.length;i++){const d=parseD(B.d[i]),f=new Date(d);f.setDate(d.getDate()+((5-d.getDay()+7)%7));const k=fmtD(f);
+    if(k!==key){W.push({k,i,c:B.c[i],h:B.h[i],l:B.l[i]});key=k}else{const w=W[W.length-1];w.c=B.c[i];w.i=i;w.h=Math.max(w.h,B.h[i]);w.l=Math.min(w.l,B.l[i])}}
+  return W}
+function exStage(B,S){
+  const n=B.c.length,c=B.c[n-1],W=weeksOf(B),wc=W.map(w=>w.c),ma=sma(wc,30),m=W.length-1,m150=sma(B.c,150);
+  const D=[{type:'ma',period:150,label:'30주선(150일선)',vals:m150.slice(S).map(rp)}];
+  if(m<35||ma[m]==null||ma[m-4]==null)return ex('30주선 단계','hold',35,null,null,null,'주봉이 35주가 안 돼서 단계를 나누기 어려워요.',D);
+  const sl=ma[m]/ma[m-4]-1,M=ma[m];let st;
+  if(sl>.005)st=c>M?2:3;else if(sl<-.005)st=c<M?4:1;else st=ma[m-20]!=null&&M>ma[m-20]*1.05?3:1;
+  const top=Math.max(...wc.slice(m-12,m)),ext=c/M-1;
+  const flat=Math.abs(ma[m-1]/ma[m-13]-1)<=.06;
+  const word=sl>.005?'오르고':sl<-.005?'내려가고':'평평하고';
+  if((st===1||st===2)&&flat&&c>top&&c>M&&sl>=-.005){const stp=rp(Math.min(M,top)*.97);D.push({type:'level',price:rp(top),label:'횡보 고점'});
+    return ex('30주선 단계','buy',70,rp(c),stp,rp(c+2*(c-stp)),`30주선이 평평하던 바닥(1단계)에서 최근 12주 최고 종가(${fp(rp(top))})를 넘었어요. 2단계로 넘어가는 자리라 이 단계 분석에서 가장 좋아하는 모양이에요.`,D)}
+  if(st===2){const stp=rp(Math.min(M*.97,c*.92));
+    if(ext>.25)return ex('30주선 단계','hold',55,rp(M*1.03),stp,null,`30주선이 오르는 2단계지만 주가가 30주선보다 ${pc(ext)}% 높아 늦었어요. 30주선(약 ${fp(rp(M))}) 근처로 눌릴 때가 나아요.`,D);
+    return ex('30주선 단계','buy',ext>.15?58:72,rp(c),stp,rp(c+2*(c-stp)),`30주선이 ${word} 주가가 그 위 ${pc(ext)}%에 있는 2단계(상승 단계)예요. 30주선 아래로 주봉이 닫히면 팔아요.`,D)}
+  if(st===1){D.push({type:'level',price:rp(top),label:'횡보 고점'});
+    return ex('30주선 단계','hold',50,rp(top*1.01),rp(M*.95),null,`${sl<-.005?'30주선은 아직 내려가지만 주가가 그 위로 올라와 4단계가 끝나 가는 1단계 초입일 수 있어요.':'30주선이 평평하고 주가가 그 주변을 오가는 1단계(바닥 다지기)예요.'} 12주 고점(약 ${fp(rp(top))})을 거래량 실어 넘으면 2단계예요.`,D)}
+  if(st===3)return ex('30주선 단계','hold',52,null,null,null,sl>.005?`30주선은 아직 오르지만 주가가 그 아래(${pc(-ext)}%)로 내려왔어요. 2단계가 끝나고 3단계(천장권)로 가는 중일 수 있어요.`:`오르던 30주선이 평평해지고 주가가 그 위아래를 오가는 3단계(천장권)일 수 있어요. 새로 사기보다 지켜볼 때예요.`,D);
+  return ex('30주선 단계','no',72,rp(M*1.01),null,null,`30주선이 내려가고 주가가 그 아래(${pc(-ext)}%)에 있는 4단계(하락 단계)예요. 이 단계에선 사지 않아요.`,D);
+}
+
+function exSkeptic(B,MK){
+  const n=B.c.length,c=B.c[n-1],m200=sma(B.c,200)[n-1],m50=sma(B.c,50)[n-1],R=[],D=[];
+  const rsi=rsiOf(B.c),atr=atrOf(B)/c,hi=Math.max(...B.h.slice(-252)),dd=c/hi-1;
+  if(m200!=null&&c/m200-1>.25)R.push(`200일선보다 ${pc(c/m200-1)}% 높아 쉬어 갈 수 있어요`);
+  if(rsi>70)R.push(`RSI가 ${rsi.toFixed(0)}로 과열권이에요`);else if(rsi<30)R.push(`RSI가 ${rsi.toFixed(0)}로 떨어지는 칼날일 수 있어요`);
+  if(atr>.04)R.push(`하루 평균 ${pc(atr)}% 움직여 손절이 자주 걸릴 수 있어요`);
+  if(dd<-.25)R.push(`1년 고점보다 ${pc(-dd)}% 낮아 위에서 본전에 팔려는 사람이 많아요`);
+  if(m200!=null&&m50!=null&&c<m50&&c<m200)R.push('50일선과 200일선이 모두 위에서 누르고 있어요');
+  if(MK&&MK.c.length>200&&B.t!==MK.t){const k=MK.c.length,q=MK.c[k-1],q2=sma(MK.c,200)[k-1],q20=q/MK.c[k-21]-1;
+    if(q<q2)R.push(`나스닥 100(QQQ)이 200일선 아래라 시장 바람이 약해요`);else if(q20<-.05)R.push(`나스닥 100(QQQ)이 한 달 새 ${pc(-q20)}% 빠졌어요`)}
+  if(m200!=null)D.push({type:'level',price:rp(m200),label:'200일선'});
+  if(dd<-.03)D.push({type:'level',price:rp(hi),label:'1년 고점'});
+  const v=R.length>=3?'no':'hold';
+  const reason=R.length?`숫자로 보이는 경고가 ${R.length}개예요.${R.length>=3?' 경고가 많아서 지금은 반대해요.':' 사기 전에 아래 경고를 확인해 주세요.'}`:'숫자로 보이는 큰 경고는 없어요. 그래도 실적 발표 날짜와 시장 소식은 따로 확인해야 해요.';
+  return{verdict:V[v],confidence:R.length>=3?68:R.length?58:45,reason,risks:R,draw:D};
+}
+
+function exFinal(B,E,K){
+  const c=B.c[B.c.length-1],w={매수:1,관망:0,비추천:-1};
+  let sc=E.reduce((s,e)=>s+w[e.verdict]*e.confidence/100,0)/E.length;
+  if(K.verdict==='비추천')sc-=.15;else if(K.risks.length>=2)sc-=.07;
+  const cnt=v=>E.filter(e=>e.verdict===v).length,b=cnt('매수'),h=cnt('관망'),no=cnt('비추천');
+  const med=a=>{a=a.filter(x=>x!=null&&isFinite(x)).sort((p,q)=>p-q);return a.length?a[(a.length-1)>>1]:null};
+  const one=x=>Array.isArray(x)?x[0]:x;
+  let v=sc>=.45&&K.verdict!=='비추천'?'매수':sc>=.2?'분할 매수':sc>-.2?'관망':'비추천';
+  let entry=null,stop=null,target=null,why='';
+  if(v==='매수'||v==='분할 매수'){const BY=E.filter(e=>e.verdict==='매수'&&e.entry!=null);
+    const ens=BY.map(e=>e.entry).filter(x=>x<=c*1.01);let lo=ens.length?Math.min(...ens):c,hi=ens.length?Math.max(...ens):c;
+    if(v==='분할 매수'&&lo===hi)lo=rp(Math.min(lo,c*.97));
+    stop=med(BY.map(e=>e.stop).filter(x=>x!=null&&x<lo));if(stop==null)stop=rp(lo*.93);
+    const tg=BY.flatMap(e=>Array.isArray(e.target)?e.target:[e.target]).filter(x=>x!=null&&x>hi);
+    target=tg.length?[med(tg),Math.max(...tg)].filter((x,i,a)=>a.indexOf(x)===i):[rp(hi+2*(hi-stop))];
+    entry=lo===hi?rp(lo):[rp(lo),rp(hi)];
+    why=v==='매수'?'대부분 같은 쪽이라 지금 가격 근처에서 사는 쪽으로 정했어요.':`의견이 갈리거나 회의론자 경고가 있어서 ${Array.isArray(entry)?`${fp(entry[0])}~${fp(entry[1])}에서`:''} 두 번에 나눠 사는 쪽으로 정했어요.`;
+  }else if(v==='관망'){let ws=E.filter(e=>e.verdict==='관망'&&e.entry!=null).map(e=>one(e.entry));if(!ws.length)ws=E.filter(e=>e.verdict==='매수'&&e.entry!=null).map(e=>one(e.entry));
+    const e1=med(ws);if(e1!=null){entry=e1;stop=med(E.map(e=>e.stop).filter(x=>x!=null&&x<e1));const tg=E.map(e=>one(e.target)).filter(x=>x!=null&&x>e1);target=tg.length?med(tg):null}
+    why=entry!=null?`지금 사기보다 기다릴 자리(약 ${fp(entry)})를 진입으로 적었어요.`:'지금은 사지 않고 지켜보는 쪽이에요.';
+  }else why='지금은 사지 않는 쪽으로 정했어요.';
+  const top=K.risks[0]?` 회의론자는 "${K.risks[0]}"라고 경고해요.`:'';
+  return{verdict:v,confidence:Math.round(Math.min(85,50+Math.abs(sc)*60)),entry,stop,target,
+    reason:`전문가 ${E.length}명 중 매수 ${b}, 관망 ${h}, 비추천 ${no}이에요. ${why}${top}`};
+}
+
+function analyze(B,MK){
+  const n=B.c.length,S=Math.max(0,n-130);
+  const E=[exTrend(B,S),exFib(B,S),exMA(B,S),exVol(B,S),exStage(B,S)];
+  const K=exSkeptic(B,MK),F=exFinal(B,E,K);
+  const candles=[];for(let i=S;i<n;i++)candles.push([B.d[i],B.o[i],B.h[i],B.l[i],B.c[i],B.v[i]]);
+  return{ticker:B.t,name:B.n,asOf:B.d[n-1],price:B.c[n-1],auto:true,experts:E,skeptic:K,final:F,candles};
+}
+
+async function bfetch(t){try{const r=await dget('data/bars/'+encodeURIComponent(t)+'.json');if(!r.ok)return null;return bvalid(await r.json())}catch(e){return null}}
+async function bindex(){if(BIDX)return BIDX;try{const r=await dget('data/bars/index.json');if(!r.ok)return null;const o=await r.json();if(o&&o.list&&typeof o.list==='object')BIDX=o.list}catch(e){}return BIDX}
+async function autoRun(q,quiet){
+  q=String(q||'').trim();if(!q)return false;
+  const up=q.toUpperCase().replace(/\s+/g,'');let cand=[up];
+  if(/^\d{6}$/.test(up))cand=[up+'.KS',up+'.KQ'];
+  if(AUTO[cand[0]]){aiRender(cand[0]);return true}
+  if(!quiet)$('aimsg').textContent=`${q} 가격을 불러와 계산하는 중이에요…`;
+  if(/[^\x00-\x7F]/.test(q)||!/^[A-Z0-9.\-^=]{1,15}$/.test(up)){const L=await bindex();if(L){const qq=q.replace(/\s+/g,'').toLowerCase();
+    cand=Object.keys(L).filter(t=>String(L[t]).replace(/\s+/g,'').toLowerCase().includes(qq)).slice(0,3)}}
+  let B=null;for(const t of cand){B=await bfetch(t);if(B){if(!B.t)B.t=t;break}}
+  if(!B){if(quiet)return false;const L=await bindex();
+    $('aimsg').textContent=L?`${q}는 아직 자동 분석 목록에 없어요. 나스닥 100, S&P 500, 자주 보는 ETF, 한국 큰 종목만 매일 받아요. 깃허브 저장소의 tickers.txt에 한 줄 넣으면 다음 날 아침부터 볼 수 있어요.`:'자동 분석용 가격 파일을 아직 못 불러왔어요. 평일 아침 자동 실행이 한 번 돈 뒤부터 돼요.';return false}
+  if(!B.n&&BIDX&&BIDX[B.t])B.n=BIDX[B.t];
+  if(!BMKT)BMKT=await bfetch('QQQ');if(BMKT&&!BMKT.t)BMKT.t='QQQ';
+  try{AUTO[B.t]=analyze(B,BMKT)}catch(e){if(!quiet)$('aimsg').textContent='계산하다 문제가 생겼어요. 다른 종목으로 해 보세요.';return false}
+  rput(B.t);aiRender(B.t);$('tkq').value='';return true;
+}
 
 // ---------- expert chart ----------
 function sampleCandles(){
@@ -1292,7 +1512,7 @@ function xchart(a){
       FIB.forEach(f=>{const v=hi-(hi-lo)*f;fibs.push([v,(f*100).toFixed(f*1000%10?1:0)+'%',Math.min(x0,x1),f]);H.push([v,(f*100).toFixed(f*1000%10?1:0)+'%','var(--fib)',f===0||f===1?'':'3 3',f===.382||f===.618?1.8:1.1])})}}
   });
   const vals=[];C.forEach(c=>{vals.push(c.h,c.l)});H.forEach(h=>vals.push(h[0]));if(!isNaN(P))vals.push(P);
-  dr.forEach(d=>{if(d.type==='zone'){vals.push(num(d.from),num(d.to))}if(d.type==='trend'&&Array.isArray(d.from))vals.push(num(d.from[1]),num(d.to&&d.to[1]))});
+  dr.forEach(d=>{if(d.type==='ma'&&Array.isArray(d.vals)&&d.vals.length===n)d.vals.forEach(v=>vals.push(num(v)));if(d.type==='zone'){vals.push(num(d.from),num(d.to))}if(d.type==='trend'&&Array.isArray(d.from))vals.push(num(d.from[1]),num(d.to&&d.to[1]))});
   const vv=vals.filter(v=>!isNaN(v));
   if(!vv.length){$('xsvg').innerHTML='';$('xwhy').innerHTML='<p>그릴 값이 없어요.</p>';return}
   let mn=Math.min(...vv),mx=Math.max(...vv);const pad=(mx-mn)*.05||1;mn-=pad;mx+=pad;
@@ -1320,7 +1540,8 @@ function xchart(a){
   // moving averages
   const MAC=['var(--ink)','var(--ma2)','var(--ma3)'];let mai=0;
   dr.forEach(d=>{if(d.type!=='ma'||!n)return;const p=Math.max(2,Math.round(num(d.period)||20));let s=0,pts=[];
-    C.forEach((c,i)=>{s+=c.c;if(i>=p)s-=C[i-p].c;if(i>=p-1)pts.push(`${pts.length?'L':'M'}${x(i).toFixed(1)} ${y(s/p).toFixed(1)}`)});
+    if(Array.isArray(d.vals)&&d.vals.length===n)d.vals.forEach((v,i)=>{v=num(v);if(!isNaN(v))pts.push(`${pts.length?'L':'M'}${x(i).toFixed(1)} ${y(v).toFixed(1)}`)});
+    else C.forEach((c,i)=>{s+=c.c;if(i>=p)s-=C[i-p].c;if(i>=p-1)pts.push(`${pts.length?'L':'M'}${x(i).toFixed(1)} ${y(s/p).toFixed(1)}`)});
     const col=MAC[mai++%3];if(pts.length)g+=`<path d="${pts.join('')}" fill="none" stroke="${col}" stroke-width="2" ${mai>1?'stroke-dasharray="5 3"':''}/>`;lg.push([mai>1?'d':'',col,d.label||p+'일선'])});
   // trend lines
   dr.forEach(d=>{if(d.type!=='trend'||!n||!Array.isArray(d.from)||!Array.isArray(d.to))return;
@@ -1356,8 +1577,8 @@ function xchart(a){
   const em=en.length?(Math.min(...en)+Math.max(...en))/2:P;
   if(st.length&&tg.length&&em>st[0])$('rr').textContent=`손익비 1 : ${((tg[0]-em)/(em-st[0])).toFixed(1)} (첫 익절 기준)`;else $('rr').textContent='';
 }
-$('xsel').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;XSEL=b.dataset.x;xchart(AIDB[AICUR])});
-$('exl').addEventListener('click',ev=>{const b=ev.target.closest('[data-see]');if(!b)return;XSEL=b.dataset.see;xchart(AIDB[AICUR]);$('xcard').scrollIntoView({behavior:'smooth',block:'start'})});
+$('xsel').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;XSEL=b.dataset.x;xchart(AIGET(AICUR))});
+$('exl').addEventListener('click',ev=>{const b=ev.target.closest('[data-see]');if(!b)return;XSEL=b.dataset.see;xchart(AIGET(AICUR));$('xcard').scrollIntoView({behavior:'smooth',block:'start'})});
 
 const WKEY='r5avg';
 let W0={tk:'',cur:'',ccy:'USD',avg:'',qty:'',mode:'qty',rows:[['','']],tgt:'',buy:'',src:null};
@@ -1632,6 +1853,7 @@ $('trf').addEventListener('submit',e=>{e.preventDefault();const u=$('tru').value
   $('trf').hidden=true;trRender()});
 
 aiRender(Object.keys(AIDB)[0]);
+if(!AIUSER)autoRun(rget()[0]||'QQQ',true).then(ok=>{if(!ok&&rget()[0])autoRun('QQQ',true)});
 (async()=>{try{const r=await dget('data/experts.json');if(!r.ok)return;const o=await r.json();
  const list=(Array.isArray(o)?o:(o&&o.ticker?[o]:Object.values(o||{}))).filter(a=>a&&!aiValid(a));if(!list.length)return;
  if(!AIUSER){AIDB={};AIUSER=true}
@@ -1639,8 +1861,8 @@ aiRender(Object.keys(AIDB)[0]);
  aiRender(list[0].ticker);$('aimsg').textContent=`깃허브 저장소의 분석 파일에서 ${list.length}개 종목을 불러왔어요.`}catch(e){}})();
 
 { /* ---------- 검색기 ---------- */
-const SCAN0={"v":1,"asof":"2026-12-14","made":"2026-12-15 05:15","universe":"나스닥 100","count":101,"presets":{"base200":{"name":"횡보 후 200일선 돌파","desc":"30주선 근처에서 12주 넘게 옆으로 가다가, 최근 3거래일 안에 200일선을 위로 뚫은 종목"},"stage2":{"name":"2단계 진입","desc":"주봉이 30주선을 위로 넘고, 30주선이 고개를 들고, 거래량이 1.5배 넘게 붙은 종목"},"golden":{"name":"골든크로스","desc":"최근 5거래일 안에 50일선이 200일선을 위로 넘은 종목"}},"params":{"base_weeks":12,"base_near":0.08,"base_min_in":10,"base_flat":0.05,"base_range":0.28,"cross_days":3,"st2_vol":1.5,"gc_days":5,"spark_days":160},"hits":[{"t":"예시 A","name":"예시 종목","hit":["base200"],"date":"2026-12-14","close":54.78,"chg":0.93,"s200":50.35,"over200":8.8,"w30":50.59,"vol":0.8,"d0":"2026-05-05","c":[51.38,52.78,52.15,50.79,52.35,51.23,51.24,51.49,52.41,51.35,51.54,52.19,51.92,50.79,50.52,49.75,49.87,50.3,50.1,49.76,50.08,48.94,49.19,49.5,49.31,49.48,49.04,48.59,48.93,48.16,47.82,49.09,48.79,49.07,48.05,48.9,48.9,48.9,48.29,49.53,50.39,50.29,49.94,50.46,51.09,49.33,50.98,51.53,51.78,52.51,52.34,52.02,52.13,52.5,51.84,52.18,52.74,53.34,52.16,52.19,52.28,52.85,52.0,52.72,51.24,51.53,51.37,51.75,51.72,50.11,50.25,50.75,50.0,49.32,50.56,50.07,49.89,49.19,49.87,49.03,49.65,48.43,48.38,48.9,48.36,49.1,48.87,48.23,48.83,48.66,49.45,48.69,48.92,49.97,50.69,50.73,49.83,50.1,51.02,50.29,50.02,50.82,51.2,50.67,50.4,50.68,52.0,51.36,51.82,52.13,52.45,51.99,52.5,51.75,52.05,51.67,52.83,52.13,51.65,51.77,51.73,52.11,50.68,50.83,51.02,52.46,51.39,50.61,50.87,51.42,49.95,49.69,50.39,49.82,49.76,48.95,50.18,49.94,49.21,49.2,47.64,49.09,48.61,48.97,49.14,48.63,47.95,49.19,48.68,49.04,49.03,49.33,48.41,49.23,48.97,49.48,49.73,52.26,54.27,54.78],"m200":[64.09,63.9,63.7,63.5,63.31,63.12,62.92,62.73,62.53,62.33,62.13,61.94,61.76,61.57,61.38,61.19,61.0,60.83,60.65,60.47,60.3,60.12,59.94,59.77,59.6,59.43,59.27,59.11,58.95,58.79,58.63,58.47,58.32,58.17,58.02,57.89,57.74,57.6,57.46,57.33,57.2,57.08,56.95,56.83,56.71,56.58,56.46,56.34,56.22,56.11,56.01,55.9,55.78,55.68,55.56,55.45,55.34,55.22,55.11,54.99,54.87,54.76,54.64,54.52,54.39,54.25,54.12,54.0,53.88,53.76,53.63,53.51,53.39,53.28,53.17,53.07,52.96,52.85,52.75,52.65,52.56,52.46,52.37,52.29,52.2,52.11,52.03,51.95,51.88,51.81,51.74,51.67,51.61,51.55,51.48,51.43,51.36,51.3,51.24,51.19,51.14,51.09,51.04,50.99,50.95,50.9,50.85,50.82,50.79,50.76,50.75,50.74,50.73,50.72,50.71,50.7,50.7,50.69,50.68,50.68,50.67,50.67,50.65,50.64,50.63,50.63,50.63,50.62,50.61,50.61,50.61,50.61,50.61,50.6,50.59,50.58,50.57,50.57,50.56,50.54,50.52,50.51,50.49,50.48,50.46,50.44,50.41,50.4,50.38,50.37,50.36,50.35,50.33,50.32,50.31,50.3,50.29,50.3,50.32,50.35],"m150":[57.93,57.79,57.64,57.48,57.34,57.18,57.02,56.85,56.7,56.53,56.38,56.22,56.06,55.89,55.71,55.52,55.34,55.17,54.99,54.82,54.66,54.48,54.32,54.17,54.02,53.87,53.72,53.58,53.43,53.3,53.16,53.04,52.92,52.81,52.69,52.57,52.46,52.36,52.26,52.17,52.09,52.01,51.93,51.85,51.77,51.68,51.61,51.53,51.46,51.41,51.35,51.3,51.24,51.19,51.13,51.08,51.02,50.99,50.95,50.92,50.9,50.9,50.88,50.87,50.85,50.84,50.83,50.82,50.81,50.79,50.77,50.75,50.73,50.7,50.69,50.67,50.65,50.63,50.62,50.6,50.6,50.59,50.58,50.56,50.53,50.52,50.5,50.49,50.47,50.45,50.43,50.41,50.39,50.38,50.37,50.35,50.33,50.31,50.31,50.3,50.29,50.28,50.28,50.28,50.27,50.27,50.28,50.28,50.29,50.31,50.32,50.34,50.36,50.37,50.39,50.41,50.44,50.46,50.48,50.51,50.53,50.55,50.56,50.58,50.59,50.62,50.64,50.65,50.67,50.69,50.69,50.69,50.69,50.7,50.69,50.69,50.69,50.68,50.67,50.66,50.64,50.62,50.6,50.58,50.56,50.55,50.52,50.49,50.47,50.45,50.43,50.41,50.38,50.37,50.35,50.34,50.33,50.33,50.34,50.37],"base_in":12,"base_flat":0.2,"base_range":16.0,"base_lo":47.25,"base_hi":54.82,"base_from":"2026-09-21","brk":"2026-12-10","brk_vol":2.5},{"t":"예시 B","name":"예시 종목","hit":["stage2"],"date":"2026-12-14","close":76.72,"chg":1.74,"s200":67.18,"over200":14.2,"w30":67.68,"vol":1.9,"d0":"2026-05-05","c":[65.02,65.28,65.61,65.23,66.68,65.27,64.36,66.11,65.05,65.23,63.54,66.35,66.37,66.5,66.78,67.43,66.44,67.27,66.33,66.77,67.9,67.64,66.66,67.97,67.77,67.51,68.5,68.08,67.43,67.86,69.9,67.79,69.03,69.36,69.42,68.2,68.82,69.13,69.56,68.55,68.15,69.54,69.53,68.94,68.17,68.73,68.4,68.74,67.18,67.94,67.58,66.77,67.48,67.18,66.7,67.05,65.66,66.4,66.55,66.28,66.66,64.98,64.64,65.68,65.71,66.73,65.63,64.56,65.63,64.48,64.03,66.77,65.25,65.53,65.47,66.37,65.42,66.13,64.73,64.6,66.62,66.79,66.29,66.26,66.39,65.99,67.66,67.25,67.33,67.42,68.06,67.87,68.21,67.09,68.38,69.66,67.99,68.38,69.19,69.34,69.21,67.79,69.28,68.2,68.47,69.41,68.84,69.57,71.1,69.46,69.36,68.2,68.27,67.88,68.11,67.61,67.75,67.9,67.21,66.76,66.62,67.66,67.21,67.68,67.51,66.4,66.9,65.31,67.64,66.76,65.66,64.89,65.79,64.17,64.8,65.73,65.21,64.77,65.69,64.33,65.21,64.69,64.48,65.4,64.48,66.49,64.91,66.74,64.79,66.05,64.98,65.03,66.2,66.71,65.57,68.2,70.82,73.44,75.41,76.72],"m200":[79.6,79.48,79.36,79.24,79.14,79.02,78.88,78.76,78.63,78.5,78.37,78.25,78.12,78.0,77.88,77.76,77.63,77.51,77.38,77.25,77.13,77.01,76.88,76.75,76.64,76.51,76.4,76.28,76.16,76.05,75.95,75.84,75.74,75.66,75.56,75.46,75.37,75.27,75.18,75.08,74.98,74.89,74.79,74.7,74.6,74.51,74.41,74.32,74.22,74.12,74.01,73.89,73.77,73.65,73.55,73.44,73.33,73.21,73.1,72.99,72.88,72.77,72.65,72.55,72.45,72.36,72.26,72.15,72.04,71.93,71.81,71.7,71.57,71.45,71.32,71.2,71.07,70.95,70.82,70.7,70.6,70.5,70.41,70.32,70.24,70.16,70.09,70.01,69.93,69.85,69.77,69.69,69.6,69.52,69.43,69.35,69.27,69.19,69.13,69.06,69.0,68.94,68.9,68.84,68.79,68.74,68.7,68.67,68.65,68.62,68.59,68.56,68.53,68.49,68.46,68.43,68.4,68.36,68.32,68.28,68.24,68.21,68.17,68.13,68.08,68.03,67.99,67.93,67.88,67.84,67.79,67.73,67.69,67.64,67.6,67.55,67.5,67.46,67.42,67.38,67.33,67.29,67.25,67.23,67.19,67.18,67.16,67.15,67.13,67.12,67.11,67.1,67.08,67.08,67.07,67.07,67.08,67.11,67.14,67.18],"m150":[76.19,76.03,75.86,75.69,75.54,75.39,75.23,75.08,74.91,74.76,74.6,74.45,74.31,74.18,74.06,73.94,73.81,73.68,73.54,73.41,73.27,73.13,72.97,72.82,72.67,72.51,72.37,72.22,72.06,71.92,71.81,71.68,71.58,71.49,71.39,71.3,71.21,71.12,71.04,70.94,70.82,70.73,70.63,70.52,70.41,70.3,70.19,70.09,69.99,69.89,69.8,69.71,69.64,69.56,69.48,69.4,69.33,69.26,69.2,69.14,69.09,69.02,68.96,68.9,68.84,68.79,68.73,68.66,68.6,68.53,68.46,68.41,68.34,68.27,68.2,68.13,68.06,67.99,67.9,67.83,67.77,67.71,67.66,67.61,67.56,67.5,67.45,67.41,67.37,67.33,67.29,67.26,67.24,67.21,67.19,67.19,67.19,67.19,67.19,67.2,67.21,67.22,67.22,67.22,67.23,67.23,67.23,67.24,67.26,67.27,67.28,67.27,67.27,67.26,67.26,67.25,67.25,67.25,67.24,67.22,67.2,67.19,67.18,67.17,67.17,67.15,67.15,67.12,67.12,67.11,67.1,67.08,67.07,67.05,67.03,67.03,67.01,67.0,67.0,66.98,66.97,66.97,66.96,66.96,66.95,66.96,66.95,66.96,66.96,66.95,66.95,66.95,66.96,66.97,66.96,66.98,67.02,67.07,67.14,67.22],"base_in":11,"base_flat":0.3,"base_range":19.1,"base_lo":63.76,"base_hi":75.93,"base_from":"2026-09-21","st2_week":"2026-12-11","st2_vol":2.1},{"t":"예시 C","name":"예시 종목","hit":["golden"],"date":"2026-12-14","close":92.22,"chg":2.06,"s200":85.32,"over200":8.1,"w30":81.78,"vol":1.0,"d0":"2026-05-05","c":[91.25,91.29,89.01,87.55,91.95,91.91,90.93,90.28,87.06,85.47,86.91,85.51,83.77,83.98,84.03,80.62,80.66,80.39,80.85,79.07,78.26,79.18,77.46,78.56,79.42,82.25,81.31,80.3,81.81,81.99,80.6,80.28,79.51,79.74,80.86,79.19,80.51,80.43,81.61,80.27,78.83,78.24,76.16,75.93,74.82,74.54,74.85,74.85,73.68,74.17,73.03,73.13,73.84,73.74,75.3,76.43,77.65,74.17,75.62,75.4,77.73,79.63,79.0,78.72,77.19,77.63,76.69,76.56,79.19,80.37,81.38,82.15,83.33,83.46,81.75,81.54,79.74,78.77,78.5,80.37,80.99,82.29,81.41,81.08,80.46,81.41,80.06,79.0,78.62,79.66,80.19,81.02,79.88,81.04,80.24,79.48,79.47,78.73,81.4,81.01,81.01,80.27,79.17,81.23,82.26,80.98,81.08,80.71,80.12,81.12,82.83,84.39,82.3,80.63,79.87,79.36,81.14,82.2,82.05,80.55,78.43,79.17,79.24,79.09,82.02,84.48,86.37,88.09,86.93,87.09,85.36,84.92,84.67,82.03,82.31,83.42,82.72,83.69,84.64,84.85,84.23,85.63,86.63,87.95,88.34,89.44,89.11,89.43,92.08,90.77,90.97,92.91,93.8,90.55,91.97,91.08,90.17,91.66,90.36,92.22],"m200":[105.05,104.95,104.85,104.75,104.66,104.57,104.49,104.38,104.25,104.13,103.99,103.86,103.73,103.6,103.47,103.33,103.18,103.04,102.91,102.78,102.63,102.5,102.35,102.19,102.06,101.95,101.83,101.7,101.58,101.47,101.35,101.23,101.11,100.97,100.86,100.72,100.59,100.47,100.34,100.18,100.01,99.87,99.71,99.56,99.41,99.25,99.09,98.93,98.78,98.63,98.48,98.33,98.2,98.06,97.93,97.8,97.65,97.48,97.31,97.12,96.94,96.79,96.64,96.49,96.34,96.2,96.05,95.92,95.8,95.7,95.6,95.5,95.41,95.33,95.23,95.14,95.04,94.94,94.83,94.74,94.65,94.58,94.5,94.42,94.35,94.29,94.22,94.13,94.04,93.93,93.83,93.74,93.64,93.54,93.45,93.34,93.23,93.11,93.02,92.91,92.8,92.68,92.55,92.43,92.32,92.2,92.07,91.93,91.77,91.6,91.44,91.28,91.12,90.96,90.8,90.61,90.45,90.29,90.13,89.96,89.78,89.62,89.48,89.34,89.21,89.09,88.96,88.84,88.71,88.57,88.45,88.33,88.2,88.06,87.91,87.74,87.56,87.39,87.23,87.07,86.92,86.79,86.65,86.52,86.4,86.3,86.18,86.08,85.99,85.9,85.81,85.73,85.65,85.58,85.54,85.5,85.44,85.4,85.35,85.32],"m150":[104.21,104.13,104.06,103.97,103.91,103.84,103.73,103.61,103.45,103.27,103.1,102.93,102.76,102.59,102.45,102.28,102.11,101.96,101.81,101.66,101.51,101.36,101.2,101.05,100.91,100.79,100.67,100.55,100.43,100.32,100.19,100.08,99.96,99.85,99.76,99.67,99.58,99.47,99.36,99.22,99.08,98.94,98.78,98.62,98.46,98.28,98.11,97.92,97.74,97.55,97.35,97.15,96.94,96.72,96.53,96.34,96.15,95.91,95.67,95.41,95.16,94.92,94.68,94.46,94.22,93.96,93.71,93.46,93.22,93.0,92.78,92.59,92.43,92.27,92.1,91.92,91.7,91.48,91.25,91.02,90.83,90.64,90.46,90.26,90.04,89.81,89.56,89.3,89.03,88.79,88.57,88.36,88.13,87.91,87.7,87.49,87.28,87.07,86.88,86.69,86.5,86.31,86.11,85.96,85.84,85.71,85.58,85.45,85.31,85.2,85.09,84.97,84.84,84.67,84.49,84.32,84.16,84.01,83.85,83.69,83.5,83.32,83.16,83.01,82.87,82.76,82.68,82.64,82.57,82.49,82.42,82.35,82.28,82.18,82.09,82.01,81.93,81.85,81.78,81.71,81.62,81.55,81.5,81.45,81.41,81.4,81.4,81.4,81.39,81.39,81.38,81.39,81.43,81.45,81.45,81.44,81.44,81.45,81.47,81.51],"base_in":8,"base_flat":5.1,"base_range":20.8,"base_lo":77.62,"base_hi":93.8,"base_from":"2026-09-21","gc":"2026-12-11"}],"sample":true};
-const SCP={base200:'횡보 후 200일선 돌파',stage2:'2단계 진입',golden:'골든크로스'};
+const SCAN0={"v":1,"asof":"2026-12-14","made":"2026-12-15 05:15","universe":"나스닥 100 · S&P 500","count":503,"presets":{"stage12":{"name":"1→2단계 돌파","desc":"30주선이 평평한 바닥을 12주 넘게 다지다가 최근 3주 안에 횡보 고점과 30주선을 거래량 싣고 넘은 종목"},"pre2":{"name":"2단계 직전","desc":"바닥을 다지면서 횡보 고점 5% 아래까지 올라오고 시장보다 힘이 세지는 종목"},"base200":{"name":"횡보 후 200일선 돌파","desc":"30주선 근처에서 12주 넘게 옆으로 가다가, 최근 3거래일 안에 200일선을 위로 뚫은 종목"},"golden":{"name":"골든크로스","desc":"최근 5거래일 안에 50일선이 200일선을 위로 넘은 종목"}},"params":{"base_weeks":12,"base_near":0.08,"base_min_in":10,"base_flat":0.05,"base_range":0.28,"cross_days":3,"gc_days":5,"spark_days":160,"s12_weeks":12,"s12_flat":0.06,"s12_near":0.1,"s12_below":2,"s12_range":0.35,"s12_recent":3,"s12_vol":1.5,"s12_ext":0.15,"pre2_gap":0.05},"hits":[{"t":"예시 A","name":"예시 종목","hit":["base200"],"date":"2026-12-14","close":54.78,"chg":0.93,"s200":50.35,"over200":8.8,"w30":50.59,"vol":0.8,"d0":"2026-05-05","c":[51.38,52.78,52.15,50.79,52.35,51.23,51.24,51.49,52.41,51.35,51.54,52.19,51.92,50.79,50.52,49.75,49.87,50.3,50.1,49.76,50.08,48.94,49.19,49.5,49.31,49.48,49.04,48.59,48.93,48.16,47.82,49.09,48.79,49.07,48.05,48.9,48.9,48.9,48.29,49.53,50.39,50.29,49.94,50.46,51.09,49.33,50.98,51.53,51.78,52.51,52.34,52.02,52.13,52.5,51.84,52.18,52.74,53.34,52.16,52.19,52.28,52.85,52.0,52.72,51.24,51.53,51.37,51.75,51.72,50.11,50.25,50.75,50.0,49.32,50.56,50.07,49.89,49.19,49.87,49.03,49.65,48.43,48.38,48.9,48.36,49.1,48.87,48.23,48.83,48.66,49.45,48.69,48.92,49.97,50.69,50.73,49.83,50.1,51.02,50.29,50.02,50.82,51.2,50.67,50.4,50.68,52.0,51.36,51.82,52.13,52.45,51.99,52.5,51.75,52.05,51.67,52.83,52.13,51.65,51.77,51.73,52.11,50.68,50.83,51.02,52.46,51.39,50.61,50.87,51.42,49.95,49.69,50.39,49.82,49.76,48.95,50.18,49.94,49.21,49.2,47.64,49.09,48.61,48.97,49.14,48.63,47.95,49.19,48.68,49.04,49.03,49.33,48.41,49.23,48.97,49.48,49.73,52.26,54.27,54.78],"m200":[64.09,63.9,63.7,63.5,63.31,63.12,62.92,62.73,62.53,62.33,62.13,61.94,61.76,61.57,61.38,61.19,61.0,60.83,60.65,60.47,60.3,60.12,59.94,59.77,59.6,59.43,59.27,59.11,58.95,58.79,58.63,58.47,58.32,58.17,58.02,57.89,57.74,57.6,57.46,57.33,57.2,57.08,56.95,56.83,56.71,56.58,56.46,56.34,56.22,56.11,56.01,55.9,55.78,55.68,55.56,55.45,55.34,55.22,55.11,54.99,54.87,54.76,54.64,54.52,54.39,54.25,54.12,54.0,53.88,53.76,53.63,53.51,53.39,53.28,53.17,53.07,52.96,52.85,52.75,52.65,52.56,52.46,52.37,52.29,52.2,52.11,52.03,51.95,51.88,51.81,51.74,51.67,51.61,51.55,51.48,51.43,51.36,51.3,51.24,51.19,51.14,51.09,51.04,50.99,50.95,50.9,50.85,50.82,50.79,50.76,50.75,50.74,50.73,50.72,50.71,50.7,50.7,50.69,50.68,50.68,50.67,50.67,50.65,50.64,50.63,50.63,50.63,50.62,50.61,50.61,50.61,50.61,50.61,50.6,50.59,50.58,50.57,50.57,50.56,50.54,50.52,50.51,50.49,50.48,50.46,50.44,50.41,50.4,50.38,50.37,50.36,50.35,50.33,50.32,50.31,50.3,50.29,50.3,50.32,50.35],"m150":[57.93,57.79,57.64,57.48,57.34,57.18,57.02,56.85,56.7,56.53,56.38,56.22,56.06,55.89,55.71,55.52,55.34,55.17,54.99,54.82,54.66,54.48,54.32,54.17,54.02,53.87,53.72,53.58,53.43,53.3,53.16,53.04,52.92,52.81,52.69,52.57,52.46,52.36,52.26,52.17,52.09,52.01,51.93,51.85,51.77,51.68,51.61,51.53,51.46,51.41,51.35,51.3,51.24,51.19,51.13,51.08,51.02,50.99,50.95,50.92,50.9,50.9,50.88,50.87,50.85,50.84,50.83,50.82,50.81,50.79,50.77,50.75,50.73,50.7,50.69,50.67,50.65,50.63,50.62,50.6,50.6,50.59,50.58,50.56,50.53,50.52,50.5,50.49,50.47,50.45,50.43,50.41,50.39,50.38,50.37,50.35,50.33,50.31,50.31,50.3,50.29,50.28,50.28,50.28,50.27,50.27,50.28,50.28,50.29,50.31,50.32,50.34,50.36,50.37,50.39,50.41,50.44,50.46,50.48,50.51,50.53,50.55,50.56,50.58,50.59,50.62,50.64,50.65,50.67,50.69,50.69,50.69,50.69,50.7,50.69,50.69,50.69,50.68,50.67,50.66,50.64,50.62,50.6,50.58,50.56,50.55,50.52,50.49,50.47,50.45,50.43,50.41,50.38,50.37,50.35,50.34,50.33,50.33,50.34,50.37],"base_in":12,"base_flat":0.2,"base_range":16.0,"base_lo":47.25,"base_hi":54.82,"base_from":"2026-09-21","brk":"2026-12-10","brk_vol":2.5,"stage":2},{"t":"예시 B","name":"예시 종목","hit":["stage12"],"date":"2026-12-14","close":76.72,"chg":1.74,"s200":67.18,"over200":14.2,"w30":67.68,"vol":1.9,"d0":"2026-05-05","c":[65.02,65.28,65.61,65.23,66.68,65.27,64.36,66.11,65.05,65.23,63.54,66.35,66.37,66.5,66.78,67.43,66.44,67.27,66.33,66.77,67.9,67.64,66.66,67.97,67.77,67.51,68.5,68.08,67.43,67.86,69.9,67.79,69.03,69.36,69.42,68.2,68.82,69.13,69.56,68.55,68.15,69.54,69.53,68.94,68.17,68.73,68.4,68.74,67.18,67.94,67.58,66.77,67.48,67.18,66.7,67.05,65.66,66.4,66.55,66.28,66.66,64.98,64.64,65.68,65.71,66.73,65.63,64.56,65.63,64.48,64.03,66.77,65.25,65.53,65.47,66.37,65.42,66.13,64.73,64.6,66.62,66.79,66.29,66.26,66.39,65.99,67.66,67.25,67.33,67.42,68.06,67.87,68.21,67.09,68.38,69.66,67.99,68.38,69.19,69.34,69.21,67.79,69.28,68.2,68.47,69.41,68.84,69.57,71.1,69.46,69.36,68.2,68.27,67.88,68.11,67.61,67.75,67.9,67.21,66.76,66.62,67.66,67.21,67.68,67.51,66.4,66.9,65.31,67.64,66.76,65.66,64.89,65.79,64.17,64.8,65.73,65.21,64.77,65.69,64.33,65.21,64.69,64.48,65.4,64.48,66.49,64.91,66.74,64.79,66.05,64.98,65.03,66.2,66.71,65.57,68.2,70.82,73.44,75.41,76.72],"m200":[79.6,79.48,79.36,79.24,79.14,79.02,78.88,78.76,78.63,78.5,78.37,78.25,78.12,78.0,77.88,77.76,77.63,77.51,77.38,77.25,77.13,77.01,76.88,76.75,76.64,76.51,76.4,76.28,76.16,76.05,75.95,75.84,75.74,75.66,75.56,75.46,75.37,75.27,75.18,75.08,74.98,74.89,74.79,74.7,74.6,74.51,74.41,74.32,74.22,74.12,74.01,73.89,73.77,73.65,73.55,73.44,73.33,73.21,73.1,72.99,72.88,72.77,72.65,72.55,72.45,72.36,72.26,72.15,72.04,71.93,71.81,71.7,71.57,71.45,71.32,71.2,71.07,70.95,70.82,70.7,70.6,70.5,70.41,70.32,70.24,70.16,70.09,70.01,69.93,69.85,69.77,69.69,69.6,69.52,69.43,69.35,69.27,69.19,69.13,69.06,69.0,68.94,68.9,68.84,68.79,68.74,68.7,68.67,68.65,68.62,68.59,68.56,68.53,68.49,68.46,68.43,68.4,68.36,68.32,68.28,68.24,68.21,68.17,68.13,68.08,68.03,67.99,67.93,67.88,67.84,67.79,67.73,67.69,67.64,67.6,67.55,67.5,67.46,67.42,67.38,67.33,67.29,67.25,67.23,67.19,67.18,67.16,67.15,67.13,67.12,67.11,67.1,67.08,67.08,67.07,67.07,67.08,67.11,67.14,67.18],"m150":[76.19,76.03,75.86,75.69,75.54,75.39,75.23,75.08,74.91,74.76,74.6,74.45,74.31,74.18,74.06,73.94,73.81,73.68,73.54,73.41,73.27,73.13,72.97,72.82,72.67,72.51,72.37,72.22,72.06,71.92,71.81,71.68,71.58,71.49,71.39,71.3,71.21,71.12,71.04,70.94,70.82,70.73,70.63,70.52,70.41,70.3,70.19,70.09,69.99,69.89,69.8,69.71,69.64,69.56,69.48,69.4,69.33,69.26,69.2,69.14,69.09,69.02,68.96,68.9,68.84,68.79,68.73,68.66,68.6,68.53,68.46,68.41,68.34,68.27,68.2,68.13,68.06,67.99,67.9,67.83,67.77,67.71,67.66,67.61,67.56,67.5,67.45,67.41,67.37,67.33,67.29,67.26,67.24,67.21,67.19,67.19,67.19,67.19,67.19,67.2,67.21,67.22,67.22,67.22,67.23,67.23,67.23,67.24,67.26,67.27,67.28,67.27,67.27,67.26,67.26,67.25,67.25,67.25,67.24,67.22,67.2,67.19,67.18,67.17,67.17,67.15,67.15,67.12,67.12,67.11,67.1,67.08,67.07,67.05,67.03,67.03,67.01,67.0,67.0,66.98,66.97,66.97,66.96,66.96,66.95,66.96,66.95,66.96,66.96,66.95,66.95,66.95,66.96,66.97,66.96,66.98,67.02,67.07,67.14,67.22],"base_in":11,"base_flat":0.3,"base_range":19.1,"base_lo":63.76,"base_hi":75.93,"base_from":"2026-09-21","s12_week":"2026-12-11","s12_vol":2.1,"s12_ma":"up","s12_over":7.9,"stage":2,"rs":6.2,"rs_up":true,"base_top":71.1,"base_weeks":12},{"t":"예시 C","name":"예시 종목","hit":["golden"],"date":"2026-12-14","close":92.22,"chg":2.06,"s200":85.32,"over200":8.1,"w30":81.78,"vol":1.0,"d0":"2026-05-05","c":[91.25,91.29,89.01,87.55,91.95,91.91,90.93,90.28,87.06,85.47,86.91,85.51,83.77,83.98,84.03,80.62,80.66,80.39,80.85,79.07,78.26,79.18,77.46,78.56,79.42,82.25,81.31,80.3,81.81,81.99,80.6,80.28,79.51,79.74,80.86,79.19,80.51,80.43,81.61,80.27,78.83,78.24,76.16,75.93,74.82,74.54,74.85,74.85,73.68,74.17,73.03,73.13,73.84,73.74,75.3,76.43,77.65,74.17,75.62,75.4,77.73,79.63,79.0,78.72,77.19,77.63,76.69,76.56,79.19,80.37,81.38,82.15,83.33,83.46,81.75,81.54,79.74,78.77,78.5,80.37,80.99,82.29,81.41,81.08,80.46,81.41,80.06,79.0,78.62,79.66,80.19,81.02,79.88,81.04,80.24,79.48,79.47,78.73,81.4,81.01,81.01,80.27,79.17,81.23,82.26,80.98,81.08,80.71,80.12,81.12,82.83,84.39,82.3,80.63,79.87,79.36,81.14,82.2,82.05,80.55,78.43,79.17,79.24,79.09,82.02,84.48,86.37,88.09,86.93,87.09,85.36,84.92,84.67,82.03,82.31,83.42,82.72,83.69,84.64,84.85,84.23,85.63,86.63,87.95,88.34,89.44,89.11,89.43,92.08,90.77,90.97,92.91,93.8,90.55,91.97,91.08,90.17,91.66,90.36,92.22],"m200":[105.05,104.95,104.85,104.75,104.66,104.57,104.49,104.38,104.25,104.13,103.99,103.86,103.73,103.6,103.47,103.33,103.18,103.04,102.91,102.78,102.63,102.5,102.35,102.19,102.06,101.95,101.83,101.7,101.58,101.47,101.35,101.23,101.11,100.97,100.86,100.72,100.59,100.47,100.34,100.18,100.01,99.87,99.71,99.56,99.41,99.25,99.09,98.93,98.78,98.63,98.48,98.33,98.2,98.06,97.93,97.8,97.65,97.48,97.31,97.12,96.94,96.79,96.64,96.49,96.34,96.2,96.05,95.92,95.8,95.7,95.6,95.5,95.41,95.33,95.23,95.14,95.04,94.94,94.83,94.74,94.65,94.58,94.5,94.42,94.35,94.29,94.22,94.13,94.04,93.93,93.83,93.74,93.64,93.54,93.45,93.34,93.23,93.11,93.02,92.91,92.8,92.68,92.55,92.43,92.32,92.2,92.07,91.93,91.77,91.6,91.44,91.28,91.12,90.96,90.8,90.61,90.45,90.29,90.13,89.96,89.78,89.62,89.48,89.34,89.21,89.09,88.96,88.84,88.71,88.57,88.45,88.33,88.2,88.06,87.91,87.74,87.56,87.39,87.23,87.07,86.92,86.79,86.65,86.52,86.4,86.3,86.18,86.08,85.99,85.9,85.81,85.73,85.65,85.58,85.54,85.5,85.44,85.4,85.35,85.32],"m150":[104.21,104.13,104.06,103.97,103.91,103.84,103.73,103.61,103.45,103.27,103.1,102.93,102.76,102.59,102.45,102.28,102.11,101.96,101.81,101.66,101.51,101.36,101.2,101.05,100.91,100.79,100.67,100.55,100.43,100.32,100.19,100.08,99.96,99.85,99.76,99.67,99.58,99.47,99.36,99.22,99.08,98.94,98.78,98.62,98.46,98.28,98.11,97.92,97.74,97.55,97.35,97.15,96.94,96.72,96.53,96.34,96.15,95.91,95.67,95.41,95.16,94.92,94.68,94.46,94.22,93.96,93.71,93.46,93.22,93.0,92.78,92.59,92.43,92.27,92.1,91.92,91.7,91.48,91.25,91.02,90.83,90.64,90.46,90.26,90.04,89.81,89.56,89.3,89.03,88.79,88.57,88.36,88.13,87.91,87.7,87.49,87.28,87.07,86.88,86.69,86.5,86.31,86.11,85.96,85.84,85.71,85.58,85.45,85.31,85.2,85.09,84.97,84.84,84.67,84.49,84.32,84.16,84.01,83.85,83.69,83.5,83.32,83.16,83.01,82.87,82.76,82.68,82.64,82.57,82.49,82.42,82.35,82.28,82.18,82.09,82.01,81.93,81.85,81.78,81.71,81.62,81.55,81.5,81.45,81.41,81.4,81.4,81.4,81.39,81.39,81.38,81.39,81.43,81.45,81.45,81.44,81.44,81.45,81.47,81.51],"base_in":8,"base_flat":5.1,"base_range":20.8,"base_lo":77.62,"base_hi":93.8,"base_from":"2026-09-21","gc":"2026-12-11","stage":2}],"sample":true};
+const SCP={stage12:'1→2단계 돌파',pre2:'2단계 직전',base200:'횡보 후 200일선 돌파',stage2:'2단계 진입',golden:'골든크로스'};
 let SCAN=null,scFilter='all';
 const N=v=>{const x=Number(v);return Number.isFinite(x)?x:null};
 const kd=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s||''));return m?`${+m[2]}월 ${+m[3]}일`:''};
@@ -1652,11 +1874,15 @@ function scValid(o){
     hit:(Array.isArray(h.hit)?h.hit:[]).filter(k=>SCP[k]),date:ds(h.date),close:N(h.close),chg:N(h.chg),over200:N(h.over200),
     vol:N(h.vol),d0:ds(h.d0),c:arr(h.c),m200:arr(h.m200),m150:arr(h.m150),base_in:N(h.base_in),base_range:N(h.base_range),
     base_lo:N(h.base_lo),base_hi:N(h.base_hi),base_from:ds(h.base_from),brk:ds(h.brk),brk_vol:N(h.brk_vol),
-    st2_week:ds(h.st2_week),st2_vol:N(h.st2_vol),gc:ds(h.gc)})).filter(h=>h.t&&h.hit.length&&h.c.length>20);
+    st2_week:ds(h.st2_week),st2_vol:N(h.st2_vol),gc:ds(h.gc),
+    stage:[1,2,3,4].includes(h.stage)?h.stage:null,rs:N(h.rs),rs_up:h.rs_up===true,base_top:N(h.base_top),base_weeks:N(h.base_weeks),base_flat:N(h.base_flat),
+    s12_week:ds(h.s12_week),s12_vol:N(h.s12_vol),s12_ma:h.s12_ma==='up'?'up':'flat',s12_over:N(h.s12_over),pre_gap:N(h.pre_gap)})).filter(h=>h.t&&h.hit.length&&h.c.length>20);
   const p=o.params&&typeof o.params==='object'?o.params:{};
   return {asof:ds(o.asof),universe:String(o.universe||'').slice(0,20),count:N(o.count)||0,sample:o.sample===true,hits,
     params:{base_weeks:N(p.base_weeks)||12,base_near:N(p.base_near)||.08,base_min_in:N(p.base_min_in)||10,base_flat:N(p.base_flat)||.05,
-      base_range:N(p.base_range)||.28,cross_days:N(p.cross_days)||3,st2_vol:N(p.st2_vol)||1.5,gc_days:N(p.gc_days)||5}};
+      base_range:N(p.base_range)||.28,cross_days:N(p.cross_days)||3,st2_vol:N(p.st2_vol)||1.5,gc_days:N(p.gc_days)||5,
+      s12_weeks:N(p.s12_weeks)||12,s12_flat:N(p.s12_flat)||.06,s12_near:N(p.s12_near)||.1,s12_below:N(p.s12_below)||2,s12_range:N(p.s12_range)||.35,
+      s12_recent:N(p.s12_recent)||3,s12_vol:N(p.s12_vol)||1.5,s12_ext:N(p.s12_ext)||.15,pre2_gap:N(p.pre2_gap)||.05}};
 }
 function bdIndex(d0,s,n){ // 평일 수로 대략 위치 찾기
   const a=parseD(d0),b=parseD(s);if(isNaN(a)||isNaN(b))return null;let i=0;const d=new Date(a);
@@ -1671,21 +1897,24 @@ function scChart(h){
   let lo=Math.min(...vals),hi=Math.max(...vals);const pd=(hi-lo)*.06||1;lo-=pd;hi+=pd;
   const x=i=>L+i*(W-L-R)/(n-1),y=v=>T+(hi-v)*(H-T-B)/(hi-lo);
   const svg=el('svg',{viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':`${h.t} 최근 ${n}거래일 차트`});
-  const key=h.hit.includes('base200')?h.brk:h.hit.includes('stage2')?h.st2_week:h.gc;
+  const isB=h.hit.some(k=>k==='stage12'||k==='pre2'||k==='base200'||k==='stage2');
+  const key=h.hit.includes('stage12')?h.s12_week:h.hit.includes('pre2')?null:h.hit.includes('base200')?h.brk:h.hit.includes('stage2')?h.st2_week:h.gc;
   const ki=key?bdIndex(h.d0,key,n):null;
-  if(h.base_from&&h.base_lo!=null&&h.base_hi!=null&&(h.hit.includes('base200')||h.hit.includes('stage2'))){
+  if(h.base_from&&h.base_lo!=null&&h.base_hi!=null&&isB){
     const b0=bdIndex(h.d0,h.base_from,n);const b1=ki!=null?ki:n-1;
     if(b0!=null&&b1>b0)el('rect',{x:x(b0),y:y(h.base_hi),width:x(b1)-x(b0),height:y(h.base_lo)-y(h.base_hi),rx:4,fill:'light-dark(rgba(200,240,60,.45),rgba(200,240,60,.22))'},svg);
   }
   const path=(a,attr)=>{let d='';a.forEach((v,i)=>{if(v==null)return;d+=(d?'L':'M')+x(i).toFixed(1)+' '+y(v).toFixed(1)});if(d)el('path',Object.assign({d,fill:'none'},attr),svg)};
   path(h.m150,{stroke:'#8a8d93','stroke-width':1.6,'stroke-dasharray':'1.5 3','stroke-linecap':'round'});
   path(h.m200,{stroke:'light-dark(#c27c00,#ffb547)','stroke-width':1.8,'stroke-dasharray':'5 4'});
+  if(h.hit.includes('pre2')&&h.base_top!=null){el('line',{x1:L,x2:W-R,y1:y(h.base_top),y2:y(h.base_top),stroke:'var(--up)','stroke-width':1.4,'stroke-dasharray':'4 3'},svg);
+    const tt=el('text',{x:W-R-2,y:y(h.base_top)-4,'font-size':11,'text-anchor':'end',fill:'var(--up)'},svg);tt.textContent='횡보 고점 '+h.base_top}
   path(h.c,{stroke:'var(--ink)','stroke-width':2,'stroke-linejoin':'round'});
   if(ki!=null&&h.c[ki]!=null){
     el('line',{x1:x(ki),x2:x(ki),y1:T,y2:H-B,stroke:'var(--line)','stroke-width':1},svg);
     el('circle',{cx:x(ki),cy:y(h.c[ki]),r:5,fill:'#c8f03c',stroke:'#111','stroke-width':2},svg);
     const t=el('text',{x:Math.min(x(ki),W-40),y:H-3,'font-size':11,fill:'var(--sub)','text-anchor':'middle'},svg);
-    t.textContent=(h.hit.includes('base200')?'돌파 ':h.hit.includes('stage2')?'돌파 주 ':'교차 ')+kd(key).replace('월 ','/').replace('일','');
+    t.textContent=(h.hit.includes('stage12')||h.hit.includes('stage2')?'돌파 주 ':h.hit.includes('base200')?'돌파 ':'교차 ')+kd(key).replace('월 ','/').replace('일','');
   }
   const d0=el('text',{x:L,y:H-3,'font-size':11,fill:'var(--sub)'},svg);d0.textContent=kd(h.d0);
   return svg;
@@ -1698,21 +1927,25 @@ function scCard(h,P){
   mk('div','tk',h.t,l);if(h.name)mk('div','nm',h.name,l);
   const px=mk('div','px',h.close!=null?h.close.toLocaleString('en-US',{maximumFractionDigits:2}):'',top);
   if(h.chg!=null)mk('small',h.chg>0?'up':h.chg<0?'dn':'',(h.chg>0?'▲':h.chg<0?'▼':'')+Math.abs(h.chg).toFixed(2)+'%',px);
-  const ps=mk('div','ps',null,c);h.hit.forEach((k,i)=>mk('span',i?'o':'',SCP[k],ps));
+  const ps=mk('div','ps',null,c);h.hit.forEach((k,i)=>mk('span',i?'o':'',SCP[k],ps));if(h.stage&&!h.hit.includes('pre2'))mk('span','o',`지금 ${h.stage}단계`,ps);
   c.appendChild(scChart(h));
   const lg=mk('ul','lg',null,c);
   [['','종가','var(--ink)'],['d','200일선','light-dark(#c27c00,#ffb547)'],['t','30주선','#8a8d93'],['b','횡보 구간','']].forEach(([k,t,col],i)=>{
-    if(i===3&&!(h.hit.includes('base200')||h.hit.includes('stage2')))return;
+    if(i===3&&!h.hit.some(k=>k==='stage12'||k==='pre2'||k==='base200'||k==='stage2'))return;
     const li=mk('li',null,null,lg),ic=mk('i',k,null,li);if(col)ic.style.color=col;li.appendChild(document.createTextNode(t))});
-  let why='';
-  if(h.hit.includes('base200'))why=`${kd(h.base_from)}부터 ${P.base_weeks}주 동안 30주선 근처에서 옆으로 움직이다가, ${kd(h.brk)}에 200일선을 위로 넘었어요.`;
+  let why='';const rsw=h.rs!=null?` 시장(S&P 500)보다 힘이 ${h.rs_up?'세지는':'약해지는'} 중이에요(RS ${sg(h.rs)}).`:'';
+  if(h.hit.includes('stage12'))why=`${kd(h.base_from)}부터 ${h.base_weeks||P.s12_weeks}주 동안 30주선이 평평한 바닥(1단계)이었는데, ${kd(h.s12_week)} 주에 횡보 고점(${h.base_top})을 넘었어요. 그 주 거래량이 평소의 ${h.s12_vol}배이고, 30주선은 ${h.s12_ma==='up'?'고개를 들었어요':'평평해요'}.${rsw}`;
+  else if(h.hit.includes('pre2'))why=`${kd(h.base_from)}부터 30주선이 평평한 바닥(1단계)을 다지는 중이에요. 횡보 고점(${h.base_top})까지 ${h.pre_gap}% 남았어요. 거래량을 싣고 넘으면 2단계예요.${rsw}`;
+  else if(h.hit.includes('base200'))why=`${kd(h.base_from)}부터 ${P.base_weeks}주 동안 30주선 근처에서 옆으로 움직이다가, ${kd(h.brk)}에 200일선을 위로 넘었어요.`;
   else if(h.hit.includes('stage2'))why=`${kd(h.st2_week)}까지 한 주 동안 주봉이 30주선과 앞선 12주 고점을 함께 넘었고, 거래량이 평소의 ${h.st2_vol}배였어요.`;
   else if(h.hit.includes('golden'))why=`${kd(h.gc)}에 50일선이 200일선을 위로 넘었어요.`;
   mk('p','why',why,c);
   const f=mk('div','facts',null,c);
   const fact=(k,v,cls)=>{const d=mk('div',null,null,f);mk('span','lbl',k,d);mk('b',cls||'',v,d)};
   if(h.over200!=null)fact('200일선 대비',sg(h.over200)+'%',h.over200>0?'up':'dn');
-  if(h.hit.includes('base200')){fact('횡보 폭',h.base_range+'%');fact('돌파일 거래량',(h.brk_vol??'-')+'배')}
+  if(h.hit.includes('stage12')){fact('횡보 폭',h.base_range+'%');fact('돌파 주 거래량',(h.s12_vol??'-')+'배')}
+  else if(h.hit.includes('pre2')){fact('횡보 폭',h.base_range+'%');fact('고점까지',(h.pre_gap??'-')+'%')}
+  else if(h.hit.includes('base200')){fact('횡보 폭',h.base_range+'%');fact('돌파일 거래량',(h.brk_vol??'-')+'배')}
   else if(h.hit.includes('stage2')){fact('횡보 폭',h.base_range+'%');fact('돌파 주 거래량',(h.st2_vol??'-')+'배')}
   else{fact('오늘 거래량',h.vol!=null?h.vol.toFixed(1)+'배':'-');fact('교차일',kd(h.gc))}
   return c;
@@ -1725,15 +1958,18 @@ function scRender(){
   $('scu').textContent=`${o.universe||'종목'} ${o.count}종목 중`;
   $('scsmp').hidden=!o.sample;
   const f=$('scf');f.replaceChildren();
-  [['all','전체',o.hits.length],...Object.keys(SCP).map(k=>[k,SCP[k],o.hits.filter(h=>h.hit.includes(k)).length])].forEach(([k,t,n])=>{
+  const old=o.hits.some(h=>h.hit.includes('stage2'));
+  [['all','전체',o.hits.length],...Object.keys(SCP).filter(k=>k!=='stage2'||old).map(k=>[k,SCP[k],o.hits.filter(h=>h.hit.includes(k)).length])].forEach(([k,t,n])=>{
     const b=mk('button',null,`${t} ${n}`,f);b.type='button';b.setAttribute('aria-pressed',String(k===scFilter));
     b.addEventListener('click',()=>{scFilter=k;scRender()})});
   if(!list.length){const c=mk('section','card');mk('p','lbl','이 조건에 맞는 종목이 없었어요.',c);box.appendChild(c)}
   list.forEach(h=>box.appendChild(scCard(h,o.params)));
   const P=o.params,pre=$('scpre');pre.replaceChildren();
-  [[ 'base200',`30주선 ±${Math.round(P.base_near*100)}% 안에서 ${P.base_weeks}주 중 ${P.base_min_in}주 넘게 머물고, 30주선이 평평하고(±${Math.round(P.base_flat*100)}%), 그 구간 폭이 ${Math.round(P.base_range*100)}% 이하인데, 최근 ${P.cross_days}거래일 안에 종가가 200일선을 위로 넘은 종목이에요.`],
+  [['stage12',`와인스타인 단계 분석 기준이에요. 앞선 ${P.s12_weeks}주 동안 30주선 변화가 ±${Math.round(P.s12_flat*100)}% 안이고, 주봉 종가가 30주선 ±${Math.round(P.s12_near*100)}% 안에 대부분 머물며 ${P.s12_below}주 넘게 아래로도 내려갔고, 폭이 ${Math.round(P.s12_range*100)}% 이하인 바닥(1단계)이 있어야 해요. 최근 ${P.s12_recent}주 안에 주봉 종가가 그 바닥의 최고 종가와 30주선을 함께 넘고, 그 주 하루 평균 거래량이 바닥 구간의 ${P.s12_vol}배 이상이고, 30주선이 내려가지 않고, 시장 대비 힘(RS)이 13주 전보다 세진 종목이에요. 지금 가격이 고점보다 ${Math.round(P.s12_ext*100)}% 넘게 올랐거나 30주선 아래로 내려오면 뺐어요.`],
+   ['pre2',`위와 같은 바닥(1단계)을 다지는 중이고, 지금 가격이 횡보 고점 아래 ${Math.round(P.pre2_gap*100)}% 안까지 올라왔고, 30주선 위에 있고, 30주선이 내려가지 않고, 시장 대비 힘이 세지는 종목이에요. 돌파 전이라 미리 지켜볼 목록이에요.`],
+   [ 'base200',`30주선 ±${Math.round(P.base_near*100)}% 안에서 ${P.base_weeks}주 중 ${P.base_min_in}주 넘게 머물고, 30주선이 평평하고(±${Math.round(P.base_flat*100)}%), 그 구간 폭이 ${Math.round(P.base_range*100)}% 이하인데, 최근 ${P.cross_days}거래일 안에 종가가 200일선을 위로 넘은 종목이에요.`],
    ['stage2',`주봉 종가가 30주선을 아래에서 위로 넘고, 30주선이 4주 전보다 높거나 같고, 그 주 거래량이 10주 평균의 ${P.st2_vol}배 이상이며, 앞선 12주 최고 종가도 넘은 종목이에요.`],
-   ['golden',`최근 ${P.gc_days}거래일 안에 50일선이 200일선을 위로 넘은 종목이에요.`]].forEach(([k,t])=>{const li=mk('li',null,null,pre);mk('b',null,SCP[k],li);li.appendChild(document.createTextNode(t))});
+   ['golden',`최근 ${P.gc_days}거래일 안에 50일선이 200일선을 위로 넘은 종목이에요.`]].filter(([k])=>k!=='stage2'||old).forEach(([k,t])=>{const li=mk('li',null,null,pre);mk('b',null,SCP[k],li);li.appendChild(document.createTextNode(t))});
   $('scpar').textContent='숫자는 검색 프로그램 맨 위에서 바꿀 수 있어요.';
 }
 function scSet(o,save,msg){const v=scValid(o);if(!v){$('scmsg').textContent='검색 결과 파일 형식이 아니에요. scan.json 을 골라 주세요.';return false}
@@ -1926,7 +2162,7 @@ function scDraw(){
   const cc=$('scc');cc.replaceChildren();
   FL.sec.rows.forEach(x=>{const b=e('button',null,x.name,cc);b.type='button';b.setAttribute('aria-pressed',String(x.t===scSel));b.addEventListener('click',()=>{scSel=x.t;scDraw()})});
   document.querySelectorAll('#smg button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.t===scSel)));
-  const f=$('scf');f.replaceChildren();
+  const f=$('secf');f.replaceChildren();
   if(!r||r.c.filter(v=>v!=null).length<2){$('sct').textContent='이 섹터는 차트 자료가 없어요.';return}
   const n=r.c.length,vals=[...r.c,...r.m50,...r.m200].filter(v=>v!=null);let mn=Math.min(...vals),mx=Math.max(...vals);const pd=(mx-mn)*.06||1;mn-=pd;mx+=pd;
   const L=6,R=282,T=8,B=176,X=i=>L+(R-L)*i/(n-1),Y=v=>B-(v-mn)/(mx-mn)*(B-T);
@@ -2001,7 +2237,47 @@ function xtValid(x){
     lv[t]={last:s.last,chg:nn(s.chg),ma200:fin(s.ma200)&&s.ma200>0?s.ma200:null,date:isD(s.date)?s.date:null,
       hist:hv(s.hist),res:ln(s.res).filter(r=>r.v>s.last).sort((a,b)=>a.v-b.v).slice(0,2),sup:ln(s.sup).filter(r=>r.v<=s.last).sort((a,b)=>b.v-a.v).slice(0,3)}}
   if(Object.keys(lv).length)out.lv=lv;
+  if(Array.isArray(x.infl)){const ym=v=>/^\d{4}-\d{2}$/.test(String(v||''));const pv=v=>fin(v)&&Math.abs(v)<50?v:null;
+    const L=x.infl.filter(r=>r&&['cpi','ccpi','pce','cpce'].includes(r.k)&&ym(r.month)&&pv(r.yoy)!=null).slice(0,4).map(r=>({k:r.k,name:String(r.name||'').slice(0,12),month:r.month,yoy:r.yoy,prev:pv(r.prev),prev_month:ym(r.prev_month)?r.prev_month:null,
+      mom:pv(r.mom),m3:pv(r.m3),trend:['cool','heat','flat'].includes(r.trend)?r.trend:'flat',
+      hist:(Array.isArray(r.hist)?r.hist:[]).filter(h=>Array.isArray(h)&&ym(h[0])&&pv(h[1])!=null).slice(-7),
+      next:/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(String(r.next||''))?r.next:null,
+      fc:(Array.isArray(r.fc)?r.fc:[]).filter(f=>f&&typeof f.v==='string').slice(0,2).map(f=>({what:String(f.what||'').slice(0,8),v:f.v.replace(/[^0-9.%\-<>]/g,'').slice(0,8),prev:String(f.prev||'').replace(/[^0-9.%\-<>]/g,'').slice(0,8)}))}));
+    if(L.length)out.infl=L}
   return out;
+}
+function infRender(){
+  const L=FL&&FL.extra&&FL.extra.infl,card=$('ifcard');card.hidden=!L;if(!L)return;
+  const ul=$('ifl');ul.replaceChildren();
+  const mo=m=>+m.slice(5)+'월',TW={cool:'식는 중',heat:'다시 오르는 중',flat:'제자리'};
+  const nd=n=>{const [d,t]=n.split(' '),x=parseD(d),h=+t.slice(0,2),mi=t.slice(3);return `${x.getMonth()+1}월 ${x.getDate()}일(${'일월화수목금토'[x.getDay()]}) ${h>=12?'밤':'오전'} ${h>12?h-12:h}시${mi!=='00'?' '+(+mi)+'분':''}`};
+  L.forEach(r=>{const li=e('li',null,null,ul),t=e('div','t',null,li),l=e('div',null,null,t);
+    const n=e('span','n',r.name,l);e('span','b '+r.trend,TW[r.trend],l);
+    const rt=e('div','r',null,t);
+    if(r.hist.length>=3){const sv=s('svg',{viewBox:'0 0 92 34','aria-hidden':'true'},rt),vs=r.hist.map(h=>h[1]),lo=Math.min(...vs),hi=Math.max(...vs),sp=(hi-lo)||1;
+      const px=i=>3+i*86/(vs.length-1),py=v=>4+(hi-v)/sp*24;
+      s('path',{d:vs.map((v,i)=>(i?'L':'M')+px(i).toFixed(1)+' '+py(v).toFixed(1)).join(''),fill:'none','stroke-width':2,'stroke-linejoin':'round'},sv).style.stroke='var(--ink)';
+      s('circle',{cx:px(vs.length-1),cy:py(vs[vs.length-1]),r:3},sv).style.fill=r.trend==='heat'?'var(--up)':r.trend==='cool'?'var(--dn)':'var(--ink)'}
+    e('span','v',r.yoy.toFixed(1)+'%',rt);
+    const gap=r.yoy-2;
+    let p=`${mo(r.month)} 기준 1년 전보다 ${r.yoy.toFixed(1)}% 올랐어요.`;
+    if(r.prev!=null){const pm=r.prev_month?mo(r.prev_month):'전달';p+=` ${pm}(${r.prev.toFixed(1)}%)${r.yoy<r.prev-0.05?'보다 낮아졌고':r.yoy>r.prev+0.05?'보다 높아졌고':'과 비슷하고'},`}
+    if(r.m3!=null)p+=` 최근 3달 속도로는 연 ${r.m3.toFixed(1)}%예요.`;else p=p.replace(/,$/,'요.');
+    p+=r.trend==='cool'?' 물가가 식는 쪽이에요.':r.trend==='heat'?' 물가가 다시 오르는 쪽이에요.':' 큰 방향 없이 제자리예요.';
+    e('p',null,p,li);
+    const sub=[];if(r.hist.length)sub.push('최근 7달 '+r.hist.map(h=>h[1].toFixed(1)).join(' → '));
+    sub.push(gap>0.05?`목표 2%보다 ${gap.toFixed(1)}%p 높아요`:'목표 2% 근처예요');
+    e('small',null,sub.join(' · '),li);
+    if(r.fc.length)e('small',null,'시장 예상: '+r.fc.map(f=>`${f.what} ${f.v}${f.prev?` (이전 ${f.prev})`:''}`).join(', '),li);
+    e('small',null,r.next?`다음 발표 ${nd(r.next)}(한국 시간)`:'다음 발표일은 못 찾았어요',li);
+  });
+  const g=k=>L.find(r=>r.k===k),core=[g('cpce'),g('ccpi')].filter(Boolean),tr=core.map(r=>r.trend);
+  const base=core[0]||L[0];
+  $('ifhead').textContent=tr.length&&tr.every(t=>t==='cool')?'근원 물가가 식는 중이에요. 금리 인하 기대에는 좋은 쪽이에요.':
+    tr.length&&tr.every(t=>t==='heat')?'근원 물가가 다시 오르는 중이에요. 금리 인하가 늦어질 수 있어 나스닥엔 부담이에요.':
+    tr.includes('heat')&&tr.includes('cool')?'물가 지표 흐름이 엇갈려요. 다음 발표를 같이 봐야 해요.':
+    `물가는 큰 방향 없이 제자리예요. ${base.name}가 목표 2%보다 ${Math.max(0,base.yoy-2).toFixed(1)}%p 높아요.`;
+  $('ifd').textContent=`${mo(base.month)} 발표분`;
 }
 const lastv=a=>{for(let i=a.length-1;i>=0;i--)if(a[i]!=null)return a[i];return null},agov=(a,k)=>{const i=a.length-1-k;return i>=0?a[i]:null};
 const sv=(tag,at,p)=>{const x=document.createElementNS(NS,tag);for(const k in at)x.setAttribute(k,at[k]);if(p)p.appendChild(x);return x};
@@ -2113,7 +2389,7 @@ function lvRender(){
 }
 document.querySelectorAll('[data-lt]').forEach(b=>b.addEventListener('click',()=>{lvSel=b.dataset.lt;lvRender()}));
 function flRender(){
-  $('flsmp').hidden=$('flsmp2').hidden=!FL.sample;macroRender();sectorRender();brRender();lvRender();
+  $('flsmp').hidden=$('flsmp2').hidden=!FL.sample;macroRender();sectorRender();brRender();lvRender();try{infRender()}catch(x){$('ifcard').hidden=true}
   TABS.flow[1]=FL.sample?'매크로 겹쳐 보기 · 섹터':`${krD(FL.asof)} 종가 기준`;TABS.flow[2]=FL.sample?'예시 값':'내 계산 결과';
   if(location.hash==='#flow'){$('asof').textContent=TABS.flow[1];$('src').textContent=TABS.flow[2]}
 }

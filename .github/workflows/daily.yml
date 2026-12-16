@@ -34,13 +34,13 @@ jobs:
       - name: 흐름 계산 (flow.json)
         run: python scripts/r5_flow.py --out data/flow.json
       - name: 검색기 (scan.json)
-        run: python scripts/r5_screener.py --out data/scan.json
+        run: python scripts/r5_screener.py --out data/scan.json --bars data/bars
         env:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
       - name: 결과 저장
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/*.json
+          git add data/*.json data/bars
           git diff --cached --quiet || git commit -m "data: $(date -u +%Y-%m-%d) 자동 실행 결과"
           git push
