@@ -18,8 +18,25 @@ from r5_risk import r, T, wk, weekly_hist
 R5_LO, R5_HI = 18.0, 22.0
 
 
+def fix_ref():
+    """야후 지수(^GSPC)까지 하루 늦을 때가 있어서, 미 재무부 금리표의 마지막 날을 두 번째 기준으로 써요."""
+    import r5_fresh
+    a = r5_fresh.ref_date()
+    b = None
+    try:
+        nom = r5_risk.treasury('daily_treasury_yield_curve')
+        if nom is not None and len(nom):
+            b = pd.Timestamp(nom.index[-1].date())
+    except Exception as e:
+        print('treasury ref fail', e, flush=True)
+    if b is not None and (a is None or b.date() > a.date()):
+        r5_fresh._REF['d'] = b
+    print('ref date: yahoo', a, 'treasury', b, '->', r5_fresh._REF.get('d'), flush=True)
+
+
 def fresh_risk(bars):
     from r5_fresh import freshen
+    fix_ref()
     orig = r5_risk.yahoo
 
     def y2(tickers, period='2y'):
