@@ -19,10 +19,10 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install yfinance pandas numpy matplotlib lxml
-      - name: 공개 매매법 100개
+      - name: 지표 조합과 익절 손절
         working-directory: strategy-v2
         continue-on-error: true
-        run: python library10.py 2>&1 | tee log_library10.txt
+        run: python combo11.py 2>&1 | tee log_combo11.txt
       - name: 결과를 이 임시 브랜치에 저장
         run: |
           git config user.name "github-actions[bot]"
