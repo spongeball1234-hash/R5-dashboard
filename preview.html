@@ -2568,7 +2568,7 @@ function pvBt(li,k){const x=PV.bt[k==='decay'?'r5':k];
   const W=x.st.warn,B=x.base,p=e('p','say',null,box);
   const V={ok:['잘 갈랐어요','ok'],rev:['반대로 나왔어요','rev'],flat:['차이가 작아요',''],thin:['판단하기 일러요','']}[x.ok];
   e('i',V[1],V[0]+'. ',p);
-  p.append(W.n?`${L.warn}였던 주는 12주 뒤 평균 ${pvP(W.r12)}, 평소는 ${pvP(B.r12)}예요. 겹치는 기간을 매주 센 거라 실제 독립된 경우는 이보다 적어요.`:`${L.warn}였던 주가 없었어요.`)}
+  p.append(W.n?`${L.warn}였던 주는 12주 뒤 평균 ${pvP(W.r12)}, 그 사이 최대 하락 평균 ${pvP(W.dd,1)}였어요. 평소는 ${pvP(B.r12)}, ${pvP(B.dd,1)}예요. 기간이 겹치게 매주 센 거라 서로 독립된 경우는 이보다 적어요.`:`${L.warn}였던 주가 없었어요.`)}
 const _rsOrig=rsRender;
 rsRender=function(){if(PVR)RS=PVR;_rsOrig();if(!PVR)return;
   const R=RS,lis=[...$('rsl').children];
