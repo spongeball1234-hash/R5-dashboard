@@ -19,10 +19,10 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install yfinance pandas numpy matplotlib lxml
-      - name: 찾기 13 상대 변동성
+      - name: 찾기 15 주식만
         working-directory: strategy-v2
         continue-on-error: true
-        run: python hunt13.py 2>&1 | tee log_hunt13.txt
+        run: python hunt15.py 2>&1 | tee log_hunt15.txt
       - name: 결과를 이 임시 브랜치에 저장
         run: |
           git config user.name "github-actions[bot]"
