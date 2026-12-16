@@ -24,7 +24,7 @@ import v2_backtest as V  # noqa: E402
 COST = RI.COST
 
 
-def bt(A, rf, Mk, qret, start, end=None, risk=0.005, trail="e9", trim=True, idle="rf"):
+def bt(A, rf, Mk, qret, start, end=None, risk=0.005, trail="e9", trim=True, idle="rf", dbg=None):
     O, H, L, C, S = A["O"], A["H"], A["L"], A["C"], A["S"]
     E9, E21, R3, idx = A["E9"], A["E21"], A["R3"], A["idx"]
     ATR = A["ATR"]
@@ -92,6 +92,7 @@ def bt(A, rf, Mk, qret, start, end=None, risk=0.005, trail="e9", trim=True, idle
                 pos[k] = {"sh": sh, "sh0": sh, "entry": px, "stop": stop, "stop0": stop, "R": Rps,
                           "half": False, "realized": 0.0, "i0": i, "d0": idx[i], "tick": A["cols"][k]}
         # 노는 돈
+        c_pre = cash
         if idle == "qqq" and i >= 2:
             on, was = reg[i - 2], (reg[i - 3] if i >= 3 else reg[i - 2])
             if on != was:
@@ -117,6 +118,8 @@ def bt(A, rf, Mk, qret, start, end=None, risk=0.005, trail="e9", trim=True, idle
                 sell_next.add(k)
                 p_["why"] = why
         curve[i] = val
+        if dbg is not None:
+            dbg.append((idx[i], c_pre, cash - c_pre, val, inv, len(pos)))
         expo[i] = inv / val if val > 0 else np.nan
     for k in list(pos):
         j = last - 1
