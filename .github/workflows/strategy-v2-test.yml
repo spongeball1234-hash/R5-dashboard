@@ -22,7 +22,7 @@ jobs:
       - name: 매매 복기 2차
         working-directory: strategy-v2
         continue-on-error: true
-        run: python evolve3.py 2>&1 | tee log_evolve3.txt
+        run: python diag3.py 2>&1 | tee log_diag3.txt
       - name: 결과를 이 임시 브랜치에 저장
         run: |
           git config user.name "github-actions[bot]"
