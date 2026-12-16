@@ -1938,13 +1938,13 @@ function scChart(h){
 }
 function mk(tag,cls,txt,p){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;if(p)p.appendChild(e);return e}
 const sg=v=>(v>0?'+':'')+v;
-function scCard(h,P){
+function scCard(h0,P){const f0=scFilter!=='all'&&h0.hit.includes(scFilter)?scFilter:null;const h=f0?Object.assign({},h0,{hit:[f0]}):h0;
   const c=mk('section','card sch');c.setAttribute('aria-label',h.t+' 검색 결과');
   const top=mk('div','top',null,c),l=mk('div',null,null,top);
   mk('div','tk',h.t,l);if(h.name)mk('div','nm',h.name,l);
   const px=mk('div','px',h.close!=null?h.close.toLocaleString('en-US',{maximumFractionDigits:2}):'',top);
   if(h.chg!=null)mk('small',h.chg>0?'up':h.chg<0?'dn':'',(h.chg>0?'▲':h.chg<0?'▼':'')+Math.abs(h.chg).toFixed(2)+'%',px);
-  const ps=mk('div','ps',null,c);h.hit.forEach((k,i)=>mk('span',i?'o':'',SCP[k],ps));if(h.stage&&!h.hit.includes('pre2'))mk('span','o',`지금 ${h.stage}단계`,ps);
+  const ps=mk('div','ps',null,c);[...h.hit,...h0.hit.filter(k=>!h.hit.includes(k))].forEach((k,i)=>mk('span',i?'o':'',SCP[k],ps));if(h.stage&&!h.hit.includes('pre2'))mk('span','o',`지금 ${h.stage}단계`,ps);
   c.appendChild(scChart(h));
   const lg=mk('ul','lg',null,c);
   [['','종가','var(--ink)'],['d','200일선','light-dark(#c27c00,#ffb547)'],['t','30주선','#8a8d93'],['b','횡보 구간','']].forEach(([k,t,col],i)=>{
@@ -1955,7 +1955,7 @@ function scCard(h,P){
   else if(h.hit.includes('pre2'))why=`${kd(h.base_from)}부터 30주선이 평평한 바닥(1단계)을 다지는 중이에요. 횡보 고점(${h.base_top})까지 ${h.pre_gap}% 남았어요. 거래량을 싣고 넘으면 2단계예요.${rsw}`;
   else if(h.hit.includes('base200'))why=`${kd(h.base_from)}부터 ${P.base_weeks}주 동안 30주선 근처에서 옆으로 움직이다가, ${kd(h.brk)}에 200일선을 위로 넘었어요.`;
   else if(h.hit.includes('trans'))why=`최근 ${P.tr_look}거래일 중 ${h.tr_bear}% 동안 50일선이 200일선 아래인 하락 배열이었는데, ${kd(h.tr_x)}에 200일선을 위로 넘어 ${P.tr_hold}일 넘게 버티고 있어요. 종가 > 20일선 > 50일선으로 짧은 선이 정배열이고, 200일선은 20일 동안 ${sg(h.tr_slope)}%로 ${h.tr_slope>=0?'고개를 들었어요':'내려가는 속도가 줄었어요'}.`;
-  else if(h.hit.includes('trans_e'))why=`최근 ${P.tr_look}거래일 중 ${h.tr_bear}% 동안 하락 배열이었고, 지금 ${h.tr_dist>0?(h.tr_x?kd(h.tr_x)+'에 200일선을 막 넘었어요':'200일선 위에 있어요'):'200일선 아래 '+Math.abs(h.tr_dist)+'%까지 올라왔어요'}. 종가 > 20일선 > 50일선이에요. 200일선 위에서 ${P.tr_hold}일 넘게 버티고 200일선이 덜 내려가면 확정으로 바뀌어요.`;
+  else if(h.hit.includes('trans_e'))why=`최근 ${P.tr_look}거래일 중 ${h.tr_bear}% 동안 하락 배열이었고, ${h.tr_dist>0?(h.tr_x?kd(h.tr_x)+'에 200일선을 넘었어요':'200일선 위에 있어요'):'200일선 아래 '+Math.abs(h.tr_dist)+'%까지 올라왔어요'}. 종가 > 20일선 > 50일선이에요. 200일선 위에서 ${P.tr_hold}일 넘게 버티고 200일선이 덜 내려가면 확정으로 바뀌어요.`;
   else if(h.hit.includes('stage2'))why=`${kd(h.st2_week)}까지 한 주 동안 주봉이 30주선과 앞선 12주 고점을 함께 넘었고, 거래량이 평소의 ${h.st2_vol}배였어요.`;
   else if(h.hit.includes('golden'))why=`${kd(h.gc)}에 50일선이 200일선을 위로 넘었어요.`;
   mk('p','why',why,c);
