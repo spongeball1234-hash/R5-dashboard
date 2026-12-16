@@ -1,0 +1,46 @@
+# 임시: 전략 v2 백테스트를 한 번 돌리고 결과를 아티팩트로 남겨요. main·대시보드에는 영향 없음.
+name: strategy-v2-test
+
+on:
+  push:
+    branches: [strategy-v2-test]
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install yfinance pandas numpy matplotlib
+      - name: 일봉 백테스트 (편도 0.1%)
+        working-directory: strategy-v2
+        run: |
+          python v2_backtest.py | tee log_base.txt
+          mv results results_cost10
+      - name: 비용 민감도 (편도 0.2%)
+        working-directory: strategy-v2
+        run: |
+          python v2_backtest.py --offline --cost 0.002 | tee log_cost20.txt
+          mv results results_cost20
+      - name: 오늘 목표 비중
+        working-directory: strategy-v2
+        run: python v2_backtest.py --offline --today | tee log_today.txt
+      - name: 장중 VWAP (15분봉·1시간봉)
+        working-directory: strategy-v2
+        continue-on-error: true
+        run: python v2_vwap_intraday.py | tee log_intraday.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: strategy-v2-results
+          path: |
+            strategy-v2/results*
+            strategy-v2/log_*.txt
+            strategy-v2/data/*.csv
+          retention-days: 7
