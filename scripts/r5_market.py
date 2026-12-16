@@ -53,6 +53,12 @@ def load(tickers, period='1y'):
                 out[t] = s
         except Exception as e:
             log('one fail', t, e)
+    try:
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        from r5_fresh import freshen
+        freshen(out)
+    except Exception as e:
+        log('freshen fail', e)
     return out
 
 def last2(s):

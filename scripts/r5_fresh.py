@@ -1,0 +1,58 @@
+# -*- coding: utf-8 -*-
+"""야후 일봉에서 미국 종목·ETF의 마지막 날이 하루 늦게 올라올 때가 있어요.
+지수(^GSPC)에는 어제 종가가 있는데 종목에는 없으면, 종목의 '지금 가격'과 '전날 종가'를 따로 받아
+전날 종가가 우리가 가진 마지막 값과 맞을 때만 어제 종가로 한 줄 붙여요."""
+import sys
+from concurrent.futures import ThreadPoolExecutor
+
+_REF = {}
+
+def _log(*a):
+    print(*a, file=sys.stderr, flush=True)
+
+def ref_date():
+    if 'd' not in _REF:
+        import yfinance as yf
+        try:
+            s = yf.download('^GSPC', period='10d', interval='1d', progress=False, threads=False,
+                            multi_level_index=False, auto_adjust=True)['Close'].dropna()
+            _REF['d'] = s.index[-1]
+        except Exception as e:
+            _log('ref fail', e)
+            _REF['d'] = None
+    return _REF['d']
+
+def _us(t):
+    return not (t.startswith('^') or '=' in t or t.endswith('-USD') or t.endswith('.KS') or t.endswith('.KQ')
+                or t.startswith('DX-'))
+
+def freshen(D):
+    """D: {기호: 종가 Series}. 늦은 미국 종목에 어제 종가를 붙여서 고친 개수를 돌려줘요."""
+    import pandas as pd, yfinance as yf
+    R = ref_date()
+    if R is None:
+        return 0
+    late = [t for t, s in D.items() if _us(t) and len(s) and s.index[-1].date() < R.date()]
+    if not late:
+        return 0
+    def get(t):
+        try:
+            fi = yf.Ticker(t).fast_info
+            return t, float(fi['lastPrice']), float(fi['previousClose'])
+        except Exception:
+            return t, None, None
+    n = 0
+    with ThreadPoolExecutor(16) as ex:
+        for t, lp, pc in ex.map(get, late):
+            s = D[t]
+            if not lp or not pc or lp <= 0:
+                continue
+            if abs(pc / float(s.iloc[-1]) - 1) > 0.006:
+                continue
+            idx = pd.Timestamp(R.date())
+            if s.index.tz is not None:
+                idx = idx.tz_localize(s.index.tz)
+            D[t] = pd.concat([s, pd.Series([lp], index=[idx])])
+            n += 1
+    _log('freshen', n, 'of', len(late), 'late, ref', R.date())
+    return n

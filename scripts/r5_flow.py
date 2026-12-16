@@ -54,6 +54,13 @@ def load(tickers, period):
                 out[t] = s
         except Exception:
             pass
+    try:
+        import os, sys
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        from r5_fresh import freshen
+        freshen(out)
+    except Exception as e:
+        print('freshen fail', e, flush=True)
     return out
 
 def r(x, n=2):
