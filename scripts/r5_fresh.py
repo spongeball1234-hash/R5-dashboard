@@ -38,21 +38,31 @@ def freshen(D):
     def get(t):
         try:
             fi = yf.Ticker(t).fast_info
-            return t, float(fi['lastPrice']), float(fi['previousClose'])
+            lp = float(fi['lastPrice'])
+            pcs = []
+            for k in ('regularMarketPreviousClose', 'previousClose'):
+                try:
+                    pcs.append(float(fi[k]))
+                except Exception:
+                    pass
+            return t, lp, pcs
         except Exception:
-            return t, None, None
-    n = 0
+            return t, None, []
+    n, bad = 0, []
     with ThreadPoolExecutor(16) as ex:
-        for t, lp, pc in ex.map(get, late):
+        for t, lp, pcs in ex.map(get, late):
             s = D[t]
-            if not lp or not pc or lp <= 0:
+            last = float(s.iloc[-1])
+            if not lp or lp <= 0 or not any(pc > 0 and abs(pc / last - 1) <= 0.006 for pc in pcs):
+                bad.append((t, round(last, 2), lp and round(lp, 2), [round(x, 2) for x in pcs]))
                 continue
-            if abs(pc / float(s.iloc[-1]) - 1) > 0.006:
+            if abs(lp / last - 1) < 1e-9:
+                bad.append((t, 'same'))
                 continue
             idx = pd.Timestamp(R.date())
             if s.index.tz is not None:
                 idx = idx.tz_localize(s.index.tz)
             D[t] = pd.concat([s, pd.Series([lp], index=[idx])])
             n += 1
-    _log('freshen', n, 'of', len(late), 'late, ref', R.date())
+    _log('freshen', n, 'of', len(late), 'late, ref', R.date(), 'skipped e.g.', bad[:6])
     return n

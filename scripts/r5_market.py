@@ -217,6 +217,9 @@ def movers():
         from r5_flow import NDX_FALLBACK
         tick = list(NDX_FALLBACK)
     data = load(tick, '10d')
+    # 모든 종목을 같은 날 기준으로 비교해요(마지막 날이 늦은 종목은 빼요)
+    top = max((s.index[-1] for s in data.values() if len(s)), default=None)
+    data = {t: s for t, s in data.items() if len(s) and s.index[-1] == top}
     ch = {}
     for t, s in data.items():
         try:
