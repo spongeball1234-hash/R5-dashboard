@@ -227,7 +227,7 @@ def levels(s):
     md = lambda d: f'{d.month}월 {d.day}일'
     cand = [(hi52, '52주 최고가'), (lo52, '52주 최저가'), (m50, '50일선'), (m200, '200일선')]
     cand += [(v, f'직전 고점 ({md(d)})') for d, v in hs] + [(v, f'직전 저점 ({md(d)})') for d, v in ls]
-    cand = [(float(v), why) for v, why in cand if not pd.isna(v)]
+    cand = [(float(v), why) for v, why in cand if not pd.isna(v) and abs(v / last - 1) < 0.25]  # 25% 넘게 먼 선은 빼요
     up = sorted([c for c in cand if c[0] > last * 1.002], key=lambda c: c[0])
     dn = sorted([c for c in cand if c[0] < last * 0.998], key=lambda c: -c[0])
     def thin(lst):   # 1% 안에 붙은 선은 하나로
