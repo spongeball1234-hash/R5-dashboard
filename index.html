@@ -501,6 +501,14 @@ nav.tb .wrap{gap:2px}
 .ix li.lvbox{display:block;border:1.5px solid var(--lime);border-radius:18px;padding:14px;margin:2px 0 10px}
 .ix li.lvbox+li{border-top:0}
 .xb h3#lvh{font-size:16px;margin:0}
+.fl .rsl .b.good{background:light-dark(#dcf5e6,#173826);color:light-dark(#137a3f,#6fe0a0)}
+.fl .rsl .b.warn{background:var(--zone);color:light-dark(#965f00,#ffd36b)}
+.fl .rsl .b.smpb{background:light-dark(#eceee8,#2a2c30);color:var(--sub)}
+.fl .rsreg{margin-top:10px;border-radius:16px;padding:12px 14px;background:light-dark(#f4f6fb,#161c2e)}
+.fl .rsreg b{display:block;font-size:20px;font-weight:800}
+.fl .rsreg span{display:block;margin-top:4px;font-size:14px;color:var(--sub);line-height:1.45}
+.fl .rsreg.on b{color:light-dark(#137a3f,#6fe0a0)}.fl .rsreg.off b{color:light-dark(#b3261e,#ff8a80)}
+.fl .rsl .v{font-size:19px}
 </style>
 </head>
 <body>
@@ -678,6 +686,13 @@ nav.tb .wrap{gap:2px}
  <section class="tab fl" id="t-flow" aria-label="흐름">
   <div class="ctop"><div class="seg" role="group" aria-label="흐름 고르기"><button type="button" data-fv="macro" aria-pressed="true">매크로</button><button type="button" data-fv="sector" aria-pressed="false">섹터</button></div></div>
   <div id="flmacro">
+  <section class="card" aria-labelledby="rsh" id="rscard">
+   <div class="hd"><h2 id="rsh">위험 신호</h2><span class="lbl" id="rsd">시안</span></div>
+   <div class="rsreg" id="rsreg"><b id="rsrt"></b><span id="rsrs"></span></div>
+   <ul class="ifl rsl" id="rsl"></ul>
+   <p class="lbl" style="margin:10px 0 0">시안이에요. 좋음·보통·주의는 제가 정한 단순 규칙이라 확정 전에 바꿀 수 있어요. 선은 최근 주간 흐름이에요.</p>
+   <div class="smp" id="rssmp" hidden>지금 보이는 숫자는 모두 예시 값이에요. 자동 실행 결과가 들어오면 실제 값으로 바뀌어요.</div>
+  </section>
   <section class="card" aria-labelledby="ovh">
    <div class="hd"><h2 id="ovh">겹쳐 보기</h2><span class="lbl" id="ovd"></span></div>
    <div class="lc" id="ovl" role="group" aria-label="선 고르기"></div>
@@ -2282,6 +2297,63 @@ function infRender(){
   const cm=(g('ccpi')||g('cpi')),pm=(g('cpce')||g('pce'));
   $('ifd').textContent=[cm&&`CPI ${mo(cm.month)}`,pm&&`PCE ${mo(pm.month)}`].filter(Boolean).join(' · ')+' 자료';
 }
+// ---------- 위험 신호 (risk.json, 시안) ----------
+const RSK=['credit','liq','move','curve','real','conc','decay','s2'];
+let RS=null;
+function rs0(){const mk=(b,d,nz,seed,n=26)=>{let x=seed,out=[],v=b;const t=new Date();t.setDate(t.getDate()-((t.getDay()+2)%7));
+  const a=[];for(let i=0;i<n;i++){x=(x*9301+49297)%233280;a.push((x/233280-.5)*nz+d)}let c=b;const vs=[];for(let i=n-1;i>=0;i--){vs.unshift(c);c-=a[i]}
+  return vs.map((v,i)=>{const z=new Date(t);z.setDate(t.getDate()-7*(n-1-i));return[z.toISOString().slice(0,10),+v.toFixed(4)]})};
+  const I=(k,name,o)=>Object.assign({k,name,sample:true},o);
+  const it=[I('credit','신용 스프레드',{v:0.8123,unit:'HYG÷IEF',chg:-0.6,above50:false,st:'mid',hist:mk(.8123,-.0005,.004,3)}),
+   I('liq','순유동성',{v:5.85,unit:'조 달러',chg:-1.2,st:'mid',hist:mk(5.85,-.004,.03,2)}),
+   I('move','MOVE 지수',{v:104.2,chg:8.5,st:'mid',hist:mk(104.2,.4,4,7)}),
+   I('curve','장단기 금리차',{v:0.42,v2:0.31,inv:false,unin:true,has102:true,st:'warn',hist:mk(.42,.01,.04,9)}),
+   I('real','10년 실질금리',{v:1.85,chg:0.06,be:2.35,st:'mid',hist:mk(1.85,.002,.04,5)}),
+   I('conc','동일가중 대비',{v:0.1694,chg:-3.8,qqq:2.1,st:'warn',hist:mk(.1694,-.0003,.001,11)}),
+   I('decay','TQQQ 변동성 비용',{v:7.2,vol20:15.5,vol60:19.8,act1y:38.4,th1y:52.1,st:'good',hist:mk(7.2,-.1,1.2,13)}),
+   I('s2','2단계 종목 비율',{v:32.1,chg:-11,count:517,st:'warn',hist:mk(32.1,-.3,3,17)})];
+  it.forEach(i=>i.date=i.hist[i.hist.length-1][0]);
+  return{sample:true,asof:it[0].date,items:it,regime:{st:'mixed',good:1,warn:3,n:8,sample:RSK}}}
+function rsValid(o){if(!o||o.kind!=='risk'||!Array.isArray(o.items))return null;
+  const num=v=>fin(v)?v:null,txt=v=>typeof v==='string'?v.slice(0,16):'';
+  const it=o.items.filter(i=>i&&RSK.includes(i.k)&&fin(i.v)).slice(0,8).map(i=>({k:i.k,name:txt(i.name),v:i.v,unit:txt(i.unit),chg:num(i.chg),v2:num(i.v2),be:num(i.be),qqq:num(i.qqq),
+    vol20:num(i.vol20),vol60:num(i.vol60),act1y:num(i.act1y),th1y:num(i.th1y),count:Number.isInteger(i.count)?i.count:null,above50:!!i.above50,inv:!!i.inv,unin:!!i.unin,has102:i.has102!==false,
+    st:['good','mid','warn'].includes(i.st)?i.st:'mid',sample:!!i.sample,date:isD(i.date)?i.date:null,
+    hist:(Array.isArray(i.hist)?i.hist:[]).filter(h=>Array.isArray(h)&&isD(h[0])&&fin(h[1])).slice(-60)}));
+  if(!it.length)return null;
+  const g=it.filter(i=>i.st==='good').length,w=it.filter(i=>i.st==='warn').length;
+  return{sample:false,asof:isD(o.asof)?o.asof:null,items:it,regime:{st:w>=4?'off':g>=5&&w<=1?'on':'mixed',good:g,warn:w,n:it.length,sample:it.filter(i=>i.sample).map(i=>i.k)}}}
+function rsRender(){
+  const R=RS||rs0(),ul=$('rsl');ul.replaceChildren();$('rssmp').hidden=!R.sample;
+  $('rsd').textContent='시안'+(R.asof?' · '+krD(R.asof)+' 기준':'');
+  const g=R.regime,box=$('rsreg');box.className='rsreg '+g.st;
+  $('rsrt').textContent=g.st==='on'?'위험 선호 쪽이에요':g.st==='off'?'위험 회피 쪽이에요':'신호가 엇갈려요';
+  let sub=`${g.n}개 중 좋음 ${g.good} · 보통 ${g.n-g.good-g.warn} · 주의 ${g.warn}.`;
+  sub+=g.st==='off'?' 주의가 4개 이상이라 시장이 위험을 피하는 쪽이에요.':g.st==='on'?' 좋음이 많고 주의가 거의 없어요.':' 한쪽으로 기울지 않았어요.';
+  if(!R.sample&&g.sample.length)sub+=` ${g.sample.length}개는 아직 예시 값이 섞여 있어요.`;
+  $('rsrs').textContent=sub;
+  const ST={good:'좋음',mid:'보통',warn:'주의'},f=(v,d=2)=>v==null?'–':v.toFixed(d);
+  R.items.forEach(r=>{const li=e('li',null,null,ul),t=e('div','t',null,li),l=e('div',null,null,t);
+    e('span','n',r.name,l);e('span','b '+r.st,ST[r.st],l);if(r.sample)e('span','b smpb','예시',l);
+    const rt=e('div','r',null,t);
+    if(r.hist.length>=3){const sv=s('svg',{viewBox:'0 0 92 34','aria-hidden':'true'},rt),vs=r.hist.map(h=>h[1]),lo=Math.min(...vs),hi=Math.max(...vs),sp=(hi-lo)||1;
+      const px=i=>3+i*86/(vs.length-1),py=v=>4+(hi-v)/sp*24;
+      s('path',{d:vs.map((v,i)=>(i?'L':'M')+px(i).toFixed(1)+' '+py(v).toFixed(1)).join(''),fill:'none','stroke-width':2,'stroke-linejoin':'round'},sv).style.stroke='var(--ink)';
+      s('circle',{cx:px(vs.length-1),cy:py(vs[vs.length-1]),r:3},sv).style.fill=r.st==='warn'?'#d9930d':r.st==='good'?'#1f9d55':'var(--ink)'}
+    const V={credit:f(r.v,3),liq:'$'+f(r.v,2)+'조',move:f(r.v,0),curve:sg(r.v,2)+'%p',real:f(r.v,2)+'%',conc:f(r.v,3),decay:'연 '+f(r.v,1)+'%',s2:f(r.v,0)+'%'};
+    e('span','v',V[r.k],rt);
+    let p='',sm='';
+    if(r.k==='credit'){p=`하이일드 회사채(HYG)를 국채(IEF)로 나눈 값이에요. 4주 동안 ${sg(r.chg,1)}%, 50일 평균 ${r.above50?'위':'아래'}에 있어요.`;sm='이 비율이 내려가면 돈이 위험한 채권에서 빠진다는 뜻이라 주식에도 부담이 되는 편이에요.'}
+    if(r.k==='liq'){p=`연준 자산에서 재무부 계좌와 역레포를 뺀 돈이에요. 13주 동안 ${sg(r.chg,1)}% 바뀌었어요.`;sm='시장에 도는 돈이 늘면 주식에 우호적인 편이에요.'}
+    if(r.k==='move'){p=`미국 국채 가격이 얼마나 흔들릴지 보는 지수예요. ${r.v>120?'높은':r.v<90?'낮은':'보통'} 편이고, 4주 동안 ${sg(r.chg,1)}%예요.`;sm='120을 넘거나 한 달에 20% 넘게 뛰면 주의로 봤어요. 채권이 흔들리면 나스닥이 따라 흔들리는 때가 많아요.'}
+    if(r.k==='curve'){p=(r.has102?`10년−2년 ${sg(r.v,2)}%p, `:'')+`10년−3개월 ${sg(r.v2,2)}%p예요. `+(r.inv?'장단기 금리가 뒤집혀 있어요.':r.unin?'최근 6개월 안에 뒤집힌 금리가 풀렸어요.':'정상 모양이에요.');sm='뒤집혔다가 풀린 뒤 몇 달 안에 경기 둔화가 온 적이 많아 주의로 봤어요.'}
+    if(r.k==='real'){p=`물가를 뺀 10년 금리예요. 4주 동안 ${sg(r.chg,2)}%p 바뀌었고, 시장이 보는 10년 평균 물가는 ${f(r.be,2)}%예요.`;sm='실질금리가 오르면 먼 미래 이익의 값이 줄어 성장주에 부담이에요.'}
+    if(r.k==='conc'){p=`동일가중 나스닥 100(QQEW)이 QQQ보다 13주 동안 ${sg(r.chg,1)}% ${r.chg>=0?'앞섰어요':'뒤졌어요'}. 같은 기간 QQQ는 ${sg(r.qqq,1)}%예요.`;sm=r.chg<0?'소수 대형주가 지수를 끌고 있다는 뜻이에요. 대형주가 꺾이면 지수가 빠르게 약해질 수 있어요.':'오르는 종목이 넓게 퍼져 있다는 뜻이에요.'}
+    if(r.k==='decay'){p=`QQQ의 최근 20일 변동성(연 ${f(r.vol20,1)}%)이 1년 이어지면, TQQQ는 단순 3배 수익보다 연 ${f(r.v,1)}%쯤 덜 벌어요.`;sm=(r.act1y!=null&&r.th1y!=null?`최근 1년 실제 TQQQ는 ${sg(r.act1y,1)}%, QQQ 수익의 단순 3배는 ${sg(r.th1y,1)}%였어요. `:'')+'변동성이 18% 아래면 좋음, 28% 위면 주의로 봤어요.'}
+    if(r.k==='s2'){p=`${r.count?r.count+'종목 중 ':''}${f(r.v,0)}%가 2단계(30주선 위, 30주선 오르는 중)예요. 4주 전보다 ${sg(r.chg,1)}%p예요.`;sm='40%를 넘고 늘어나는 중이면 좋음, 25% 아래거나 4주에 5%p 넘게 줄면 주의로 봤어요.'}
+    e('p',null,p,li);e('small',null,sm,li);
+    if(r.sample&&!R.sample)e('small',null,'아직 예시 값이에요. 무료 출처를 붙이면 실제 값으로 바뀌어요.',li)});
+}
 const lastv=a=>{for(let i=a.length-1;i>=0;i--)if(a[i]!=null)return a[i];return null},agov=(a,k)=>{const i=a.length-1-k;return i>=0?a[i]:null};
 const sv=(tag,at,p)=>{const x=document.createElementNS(NS,tag);for(const k in at)x.setAttribute(k,at[k]);if(p)p.appendChild(x);return x};
 function brRender(){
@@ -2403,6 +2475,8 @@ document.querySelectorAll('[data-fv]').forEach(b=>b.addEventListener('click',()=
 document.querySelectorAll('[data-ow]').forEach(b=>b.addEventListener('click',()=>{ovW=+b.dataset.ow;ovDraw()}));
 (function(){let o=null;try{o=JSON.parse(localStorage.getItem('r5flow')||'null')}catch(x){}if(!o||!flSet(o,false))flSet(FLOW0,false)})();
 /* 매일 자동 실행 결과(data/flow.json)가 페이지 옆에 있으면 열 때 불러와요 */
+try{rsRender()}catch(x){$('rscard').hidden=true}
+(async()=>{try{const r=await dget('data/risk.json');if(!r.ok)return;const v=rsValid(await r.json());if(v){RS=v;rsRender()}}catch(x){}})();
 (async()=>{try{const r=await dget('data/flow.json');if(!r.ok)return;const o=await r.json();const v=flValid(o);
   if(v&&(FL.sample||String(v.asof)>=String(FL.asof)))flSet(o,true,`자동 실행 결과예요. ${krD(v.asof)} 종가 기준이에요.`)}catch(x){}})();
 const okMsg=()=>`${krD(FL.asof)} 결과를 불러왔어요.`;
