@@ -19,3 +19,7 @@
 
 - 실행 시각: `.github/workflows/daily.yml` 의 `cron` 줄 (UTC 기준)
 - 검색 조건: `scripts/r5_screener.py` 맨 위 `P` 숫자들
+
+## 종가표와 전문가 분석 파일
+- `scripts/r5_prices.py` → `data/prices.json`: 나스닥 100 종목, 자주 보는 ETF, 한국 큰 종목의 마지막 종가. 계산기의 '오늘 주가'와 관심 탭의 관심 종목 줄이 읽어요.
+- `data/experts.json`: 클로드 코드 전문가 분석 결과를 이 이름으로 저장소에 올리면 전문가 탭이 자동으로 읽어요. 전문가 탭의 '예시 넣기'와 같은 모양의 JSON이고, 종목이 여러 개면 목록([ ... ])으로 넣으면 돼요.

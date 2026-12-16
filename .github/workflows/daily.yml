@@ -28,6 +28,9 @@ jobs:
       - name: 시장 탭 숫자 (market.json)
         run: python scripts/r5_market.py --out data/market.json
         continue-on-error: true
+      - name: 종가표 (prices.json)
+        run: python scripts/r5_prices.py --out data/prices.json
+        continue-on-error: true
       - name: 흐름 계산 (flow.json)
         run: python scripts/r5_flow.py --out data/flow.json
       - name: 검색기 (scan.json)
@@ -38,7 +41,6 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/flow.json data/scan.json data/market.json || true
-          git add data/flow.json data/scan.json
+          git add data/*.json
           git diff --cached --quiet || git commit -m "data: $(date -u +%Y-%m-%d) 자동 실행 결과"
           git push
