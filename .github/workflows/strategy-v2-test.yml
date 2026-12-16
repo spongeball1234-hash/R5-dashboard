@@ -21,10 +21,10 @@ jobs:
       - run: pip install yfinance pandas numpy matplotlib lxml
       - name: 매매 복기 2차
         working-directory: strategy-v2
-        continue-on-error: true
+      - name: 공개 매매법 모음
         run: python evolve7.py 2>&1 | tee log_evolve7.txt
       - name: 결과를 이 임시 브랜치에 저장
-        run: |
+        run: python library9.py 2>&1 | tee log_library9.txt
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -f strategy-v2/results* strategy-v2/log_*.txt
