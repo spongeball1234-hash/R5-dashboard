@@ -133,7 +133,7 @@ def luk_prep(P):
 
 
 def luk_bt(A, rf, Mk, start, end=None, regime=None, stop_mode="pct", entry="break",
-           risk=0.005, target_r=3.0):
+           risk=0.005, target_r=3.0, min_r3k=None):
     O, H, L, C, S = A["O"], A["H"], A["L"], A["C"], A["S"]
     E9, E21, R3, R3K, ATR, idx = A["E9"], A["E21"], A["R3"], A["R3K"], A["ATR"], A["idx"]
     rfd = (rf.reindex(idx).ffill().fillna(0) / 252).to_numpy()
@@ -181,6 +181,8 @@ def luk_bt(A, rf, Mk, start, end=None, regime=None, stop_mode="pct", entry="brea
             cands = sorted(np.where(S[i - 1])[0], key=lambda k: -np.nan_to_num(R3[i - 1, k]))
             for k in cands:
                 if k in pos or np.isnan(O[i, k]):
+                    continue
+                if min_r3k is not None and not R3K[i - 1, k] >= min_r3k:
                     continue
                 trig = H[i - 1, k]
                 if entry == "break":
