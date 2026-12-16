@@ -19,10 +19,10 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install yfinance pandas numpy matplotlib lxml
-      - name: 지표 조합과 익절 손절
+      - name: 기준 먼저 정한 찾기 12
         working-directory: strategy-v2
         continue-on-error: true
-        run: python combo11.py 2>&1 | tee log_combo11.txt
+        run: python hunt12.py 2>&1 | tee log_hunt12.txt
       - name: 결과를 이 임시 브랜치에 저장
         run: |
           git config user.name "github-actions[bot]"
