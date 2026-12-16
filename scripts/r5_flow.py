@@ -271,20 +271,93 @@ UA = {'User-Agent': 'Mozilla/5.0 (r5-dashboard)'}
 MON = {m: i + 1 for i, m in enumerate(['January', 'February', 'March', 'April', 'May', 'June', 'July',
                                          'August', 'September', 'October', 'November', 'December'])}
 
-def fred_series(sid):
-    import requests, io
-    t = requests.get(f'https://fred.stlouisfed.org/graph/fredgraph.csv?id={sid}&cosd=2017-01-01', headers=UA, timeout=30).text
-    df = pd.read_csv(io.StringIO(t))
-    df.columns = ['date', 'v']
-    df['v'] = pd.to_numeric(df['v'], errors='coerce')
-    s = pd.Series(df['v'].values, index=pd.to_datetime(df['date'])).dropna()
+BLS = {'CPIAUCSL': 'CUSR0000SA0', 'CPILFESL': 'CUSR0000SA0L1E'}
+DBN = {'PCEPI': ('BEA/NIPA-T20804/DPCERG-M', 'BEA/NIPA-T20804/DPCERG'),
+       'PCEPILFE': ('BEA/NIPA-T20804/DPCCRG-M', 'BEA/NIPA-T20804/DPCCRG')}
+FRED_DOWN = [False]
+
+def monthly(pairs):
+    s = pd.Series({pd.Timestamp(d): v for d, v in pairs}, dtype=float).sort_index().dropna()
+    s = s[~s.index.duplicated()]
     return s.asfreq('MS')   # 빠진 달은 빈칸으로 두어 12달 전과 정확히 맞춰요
+
+def fred_all(ids):
+    """FRED CSV를 한 번에 받아요. 느리면 한 번 더 기다려요"""
+    import requests, io
+    last = None
+    for wait in (60, 90):
+        try:
+            t = requests.get(f'https://fred.stlouisfed.org/graph/fredgraph.csv?id={",".join(ids)}&cosd=2017-01-01',
+                             headers=UA, timeout=wait).text
+            df = pd.read_csv(io.StringIO(t))
+            out = {}
+            for sid in ids:
+                if sid in df.columns:
+                    v = pd.to_numeric(df[sid], errors='coerce')
+                    out[sid] = monthly(zip(df[df.columns[0]], v))
+            return out
+        except Exception as e:
+            last = e
+    FRED_DOWN[0] = True
+    print('FRED 못 받음:', last, file=sys.stderr)
+    return {}
+
+def bls_all(ids):
+    """미국 노동통계국(BLS) 공개 API로 CPI를 받아요(키 없이 하루 25번)"""
+    import requests
+    want = {BLS[i]: i for i in ids if i in BLS}
+    if not want: return {}
+    y = dt.date.today().year
+    try:
+        r = requests.post('https://api.bls.gov/publicAPI/v1/timeseries/data/', timeout=40, headers=UA,
+                          json={'seriesid': list(want), 'startyear': str(y - 9), 'endyear': str(y)})
+        j = r.json()
+    except Exception as e:
+        print('BLS 못 받음:', e, file=sys.stderr); return {}
+    out = {}
+    for ser in (j.get('Results') or {}).get('series') or []:
+        sid = want.get(ser.get('seriesID'))
+        pairs = [(f"{o['year']}-{o['period'][1:]}-01", float(o['value'])) for o in ser.get('data') or []
+                 if str(o.get('period', '')).startswith('M') and o.get('period') != 'M13' and o.get('value') not in (None, '-')]
+        if sid and pairs: out[sid] = monthly(pairs)
+    if not out: print('BLS 응답에 자료가 없어요:', str(j.get('message'))[:200], file=sys.stderr)
+    return out
+
+def dbn_all(ids):
+    """DBnomics에 올라온 미국 경제분석국(BEA) PCE 물가"""
+    import requests
+    out = {}
+    for sid in ids:
+        for code in DBN.get(sid, ()):
+            try:
+                j = requests.get(f'https://api.db.nomics.world/v22/series/{code}?observations=1&format=json', headers=UA, timeout=40).json()
+                docs = ((j.get('series') or {}).get('docs')) or []
+                if not docs: continue
+                dd = docs[0]
+                pairs = [(str(p)[:7] + '-01', v) for p, v in zip(dd.get('period') or [], dd.get('value') or []) if isinstance(v, (int, float))]
+                if len(pairs) > 24: out[sid] = monthly(pairs); break
+            except Exception as e:
+                print('DBnomics 못 받음', code, e, file=sys.stderr)
+    return out
+
+def infl_data():
+    ids = [x[1] for x in INFL]
+    got = fred_all(ids); src = {k: 'FRED' for k in got}
+    miss = [i for i in ids if i not in got]
+    if miss:
+        for name, fn in (('BLS', bls_all), ('DBnomics', dbn_all)):
+            g = fn(miss); got.update(g); src.update({k: name for k in g})
+            miss = [i for i in ids if i not in got]
+            if not miss: break
+    print('물가 자료:', src, '못 받음:', miss, file=sys.stderr)
+    return got
 
 def next_release(rid):
     """FRED 발표 일정 페이지에서 오늘 이후 첫 날짜. 못 찾으면 None"""
     import requests, re
     today = dt.date.today()
     found = []
+    if FRED_DOWN[0]: return None
     for y in (today.year, today.year + 1):
         try:
             h = requests.get(f'https://fred.stlouisfed.org/releases/calendar?rid={rid}&y={y}', headers=UA, timeout=20).text
@@ -325,11 +398,10 @@ def kst_release(d):
 def inflation():
     rows, rel = [], {}
     ff = ff_forecasts()
+    data = infl_data()
     for k, sid, name, rid, fft in INFL:
-        try:
-            s = fred_series(sid)
-        except Exception as e:
-            print('물가 못 받음', sid, e, file=sys.stderr); continue
+        s = data.get(sid)
+        if s is None: continue
         yoy = (s / s.shift(12) - 1) * 100
         m3 = ((s / s.shift(3)) ** 4 - 1) * 100
         mom = (s / s.shift(1) - 1) * 100
@@ -357,8 +429,22 @@ def inflation():
             if e and e.get('forecast'):
                 fc.append(dict(what='전년 대비' if 'y/y' in t else '전월 대비', v=str(e['forecast'])[:12],
                                prev=str(e.get('previous') or '')[:12], date=str(e.get('date') or '')[:25]))
-        if fc: row['fc'] = fc
+        if fc:
+            row['fc'] = fc
+            if not row['next']:
+                try:
+                    d0 = dt.datetime.fromisoformat(fc[0]['date'])
+                    from zoneinfo import ZoneInfo
+                    if d0 > dt.datetime.now(ZoneInfo('Asia/Seoul')):
+                        row['next'] = d0.astimezone(ZoneInfo('Asia/Seoul')).strftime('%Y-%m-%d %H:%M')
+                except Exception:
+                    pass
+        row['_rid'] = rid
         rows.append(row)
+    for row in rows:   # 같은 날 발표되는 물가끼리 다음 발표일을 나눠 써요
+        if not row['next']:
+            row['next'] = next((x['next'] for x in rows if x['_rid'] == row['_rid'] and x['next']), None)
+    for row in rows: row.pop('_rid')
     return rows or None
 
 def build(mdata, sdata, xdata=None):
