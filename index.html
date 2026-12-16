@@ -2469,7 +2469,7 @@ function flRender(){
   if(location.hash==='#flow'){$('asof').textContent=TABS.flow[1];$('src').textContent=TABS.flow[2]}
 }
 function flSet(o,save,msg){const v=flValid(o);if(!v){$('flmsg').textContent='흐름 결과 파일 형식이 아니에요. flow.json 을 골라 주세요.';return false}
-  FL=v;if(save){try{localStorage.setItem('r5flow',JSON.stringify(o))}catch(x){}}flRender();if(msg)$('flmsg').textContent=msg;return true}
+  FL=v;if(save){try{localStorage.setItem('r5flow',JSON.stringify(o));localStorage.setItem('r5flowsrc',save==='auto'?'auto':'user')}catch(x){}}flRender();if(msg)$('flmsg').textContent=msg;return true}
 function flView(v){document.querySelectorAll('[data-fv]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.fv===v)));$('flmacro').hidden=v!=='macro';$('flsector').hidden=v!=='sector'}
 document.querySelectorAll('[data-fv]').forEach(b=>b.addEventListener('click',()=>flView(b.dataset.fv)));
 document.querySelectorAll('[data-ow]').forEach(b=>b.addEventListener('click',()=>{ovW=+b.dataset.ow;ovDraw()}));
@@ -2478,7 +2478,8 @@ document.querySelectorAll('[data-ow]').forEach(b=>b.addEventListener('click',()=
 try{rsRender()}catch(x){$('rscard').hidden=true}
 (async()=>{try{const r=await dget('data/risk.json');if(!r.ok)return;const v=rsValid(await r.json());if(v){RS=v;rsRender()}}catch(x){}})();
 (async()=>{try{const r=await dget('data/flow.json');if(!r.ok)return;const o=await r.json();const v=flValid(o);
-  if(v&&(FL.sample||String(v.asof)>=String(FL.asof)))flSet(o,true,`자동 실행 결과예요. ${krD(v.asof)} 종가 기준이에요.`)}catch(x){}})();
+  let src='auto';try{src=localStorage.getItem('r5flowsrc')||'auto'}catch(x){}
+  if(v&&(FL.sample||src==='auto'||String(v.asof)>=String(FL.asof)))flSet(o,'auto',`자동 실행 결과예요. ${krD(v.asof)} 종가 기준이에요.`)}catch(x){}})();
 const okMsg=()=>`${krD(FL.asof)} 결과를 불러왔어요.`;
 $('flfile').addEventListener('change',ev=>{const f=ev.target.files&&ev.target.files[0];if(!f)return;if(f.size>3e6){$('flmsg').textContent='파일이 너무 커요.';return}
   const r=new FileReader();r.onload=()=>{let o=null;try{o=JSON.parse(r.result)}catch(x){}if(flSet(o,true))$('flmsg').textContent=okMsg()};r.readAsText(f);ev.target.value=''});
