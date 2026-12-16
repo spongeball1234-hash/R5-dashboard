@@ -109,7 +109,7 @@ def universe():
 
 
 def load_stocks(ticks, start="2003-01-01"):
-    path = os.path.join(DATA, "stocks.pkl")
+    path = os.path.join(DATA, "stocks_ohlc.pkl")
     if os.path.exists(path):
         return pd.read_pickle(path)
     import yfinance as yf
@@ -124,7 +124,7 @@ def load_stocks(ticks, start="2003-01-01"):
                     frames[t] = d
             except Exception:  # noqa: BLE001
                 pass
-    panel = {f: pd.DataFrame({t: frames[t][f] for t in frames}) for f in ("Open", "Close", "Volume")}
+    panel = {f: pd.DataFrame({t: frames[t][f] for t in frames}) for f in ("Open", "High", "Low", "Close", "Volume")}
     pd.to_pickle(panel, path)
     return panel
 

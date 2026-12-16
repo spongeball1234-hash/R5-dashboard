@@ -19,21 +19,10 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install yfinance pandas numpy matplotlib lxml
-      - name: SOXL 분할 확인 (일봉)
-        continue-on-error: true
-        run: python -c "import yfinance as yf; d=yf.download(['SOXL','SOXX'],start='2026-11-17',end='2026-11-28',auto_adjust=False,progress=False); print(d['Close']); print(yf.Ticker('SOXL').splits.tail(5))" | tee strategy-v2/log_split.txt
-      - name: SOXL 15분봉 RSI 단타
+      - name: 마틴 룩 눌림목 (일봉)
         working-directory: strategy-v2
         continue-on-error: true
-        run: python soxl_rsi_scalp.py | tee log_soxl.txt
-      - name: 장중 VWAP (15분봉·1시간봉)
-        working-directory: strategy-v2
-        continue-on-error: true
-        run: python v2_vwap_intraday.py | tee log_intraday.txt
-      - name: FTD 검증
-        working-directory: strategy-v2
-        continue-on-error: true
-        run: python ftd_test.py 2>&1 | tee log_ftd.txt
+        run: python luk_pullback.py 2>&1 | tee log_luk.txt
       - name: 결과를 이 임시 브랜치에 저장
         run: |
           git config user.name "github-actions[bot]"
