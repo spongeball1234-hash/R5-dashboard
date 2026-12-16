@@ -202,7 +202,7 @@ def alert_text(risk, band, market):
         lab = '극도의 공포' if s < 25 else '공포' if s < 45 else '중립' if s < 55 else '탐욕' if s < 75 else '극도의 탐욕'
         parts.append(f'공포탐욕 {s:.0f}({lab})')
     if V.get('dd') is not None:
-        parts.append(f"QQQ 고점 대비 {V['dd']:+.1f}%".replace('+-', '−').replace('-', '−'))
+        parts.append(f"S&P 500 고점 대비 {V['dd']:+.1f}%".replace('+-', '−').replace('-', '−'))
     if parts:
         lines.append(' · '.join(parts))
     g = risk['regime']

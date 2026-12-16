@@ -2594,14 +2594,14 @@ function pvToday(){if(!PV||!PVM)return;const V=PVM.vol||{},G=PVM.fg||{},g=PVR.re
   const vl=V.v<15?'안정':V.v<20?'보통':V.v<30?'경계':'공포',fs=G.score,fl=fs<25?'극도의 공포':fs<45?'공포':fs<55?'중립':fs<75?'탐욕':'극도의 탐욕';
   const s1=`VIX ${V.v.toFixed(0)}로 변동성이 ${V.v>=20?'높고':'차분하고'}, 공포탐욕지수 ${fs.toFixed(0)}로 ${fs<45?'겁먹은 쪽이에요':fs>55?'들뜬 쪽이에요':'중립이에요'}.`;
   const rt=g.st==='on'?'위험 선호 쪽이에요':g.st==='off'?'위험 회피 쪽이에요':'엇갈려요';
-  const s2=(fin(V.dd)?`QQQ는 고점보다 ${Math.abs(V.dd).toFixed(1)}% 아래이고, `:'')+`위험 신호는 ${rt}.`;
+  const s2=(fin(V.dd)?`S&P 500은 고점보다 ${Math.abs(V.dd).toFixed(1)}% 아래이고, `:'')+`위험 신호는 ${rt}.`;
   const s3=B?` QQQ 20일 변동성은 ${B.v.toFixed(0)}%로 R5 기준 ${B.zone==='hi'?'22% 위':B.zone==='lo'?'18% 아래':'18~22% 사이'}예요.`:'';
   $('pv1t').textContent=s1+' '+s2+s3;
   if(isD(V.date))$('pv1d').textContent=krD(V.date)+' 마감';
   const c=$('pv1c');c.replaceChildren();
   const chip=(t,w)=>e('span',w?'w':null,t,c);
   chip(`VIX ${V.v.toFixed(1)} ${vl}`,V.v>=20);chip(`공포탐욕 ${fs.toFixed(0)} ${fl}`,fs<25||fs>75);
-  if(fin(V.dd))chip(`QQQ 고점 대비 ${pvP(V.dd)}`,V.dd<-10);
+  if(fin(V.dd))chip(`S&P 500 고점 대비 ${pvP(V.dd)}`,V.dd<-10);
   chip(`위험 신호 ${g.st==='on'?'선호':g.st==='off'?'회피':'엇갈림'} (좋음 ${g.good}·주의 ${g.warn})`,g.st==='off');
   if(B)chip(`R5 변동성 ${B.v.toFixed(0)}%`,B.zone==='hi');
   const w=$('pv1w');w.replaceChildren();e('b',null,`VIX ${V.v.toFixed(0)}`,w);w.append(` · 공포 ${fs.toFixed(0)} · ${g.st==='on'?'선호':g.st==='off'?'회피':'엇갈림'}`+(B?` · R5 ${B.zone==='hi'?'22%↑':B.zone==='lo'?'18%↓':'경계'}`:''));
