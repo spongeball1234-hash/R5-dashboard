@@ -25,6 +25,7 @@ import v2_backtest as V  # noqa: E402
 
 OUT = os.path.join(HERE, "results_ftd")
 DATA = os.path.join(HERE, "data")
+os.makedirs(DATA, exist_ok=True)
 COST = 0.001
 
 
