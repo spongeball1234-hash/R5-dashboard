@@ -235,6 +235,8 @@ def summarize(curve, tr, stats, df):
         "매매수": ntr, "승률": wins, "누적": total, "연환산": cagr, "MDD": mdd,
         "평균이익": tr.loc[tr.pnl > 0, "pnl"].mean() if ntr else np.nan,
         "평균손실": tr.loc[tr.pnl <= 0, "pnl"].mean() if ntr else np.nan,
+        "손익비": (tr.loc[tr.pnl > 0, "pnl"].mean() / -tr.loc[tr.pnl <= 0, "pnl"].mean()) if ntr and (tr.pnl > 0).any() and (tr.pnl <= 0).any() else np.nan,
+        "이익팩터": (tr.loc[tr.pnl > 0, "pnl"].sum() / -tr.loc[tr.pnl <= 0, "pnl"].sum()) if ntr and (tr.pnl > 0).any() and (tr.pnl <= 0).any() else np.nan,
         "하루매매": ntr / sessions,
         "롱손익합": tr.loc[tr.side == 1, "pnl"].sum() if ntr else 0,
         "숏손익합": tr.loc[tr.side == -1, "pnl"].sum() if ntr else 0,
@@ -250,7 +252,7 @@ def fmt(d):
     for k, v in d.items():
         if k in ("매매수", "한도손절", "본절손절"):
             s[k] = int(v)
-        elif k == "하루매매":
+        elif k in ("하루매매", "손익비", "이익팩터"):
             s[k] = f"{v:.2f}"
         elif isinstance(v, float) and not np.isnan(v):
             s[k] = f"{v*100:.1f}%"

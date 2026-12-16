@@ -106,6 +106,8 @@ def backtest(q, px, cost):
         기간=f"{q.index[0].date()}~{q.index[-1].date()}", 거래일=days, 매매횟수=len(t),
         승률=float((t > 0).mean()) if len(t) else np.nan,
         평균손익=float(t.mean()) if len(t) else np.nan,
+        손익비=float(t[t > 0].mean() / -t[t <= 0].mean()) if (t > 0).any() and (t <= 0).any() else np.nan,
+        이익팩터=float(t[t > 0].sum() / -t[t <= 0].sum()) if (t > 0).any() and (t <= 0).any() else np.nan,
         누적수익=tot, 연환산=(1 + tot) ** (252 / days) - 1 if days else np.nan,
         MDD=float((eq / eq.cummax() - 1).min()),
         같은기간보유=float(px.Close.iloc[-1] / px.Open.iloc[0] - 1),
