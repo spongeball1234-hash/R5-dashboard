@@ -34,7 +34,7 @@ def load(tickers, period='1y'):
     import yfinance as yf
     out = {}
     try:
-        df = yf.download(tickers, period=period, interval='1d', auto_adjust=False,
+        df = yf.download(tickers, period=period, interval='1d', auto_adjust=True,
                          group_by='ticker', progress=False, threads=True)
         for t in tickers:
             try:
@@ -47,7 +47,7 @@ def load(tickers, period='1y'):
         log('batch fail', e)
     for t in [t for t in tickers if t not in out]:
         try:
-            s = yf.download(t, period=period, interval='1d', auto_adjust=False, progress=False,
+            s = yf.download(t, period=period, interval='1d', auto_adjust=True, progress=False,
                             threads=False, multi_level_index=False)['Close'].dropna()
             if len(s) >= 2:
                 out[t] = s
