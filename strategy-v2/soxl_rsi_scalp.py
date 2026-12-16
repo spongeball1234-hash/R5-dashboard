@@ -88,7 +88,8 @@ def fake(n=4000, seed=1):
 
 
 def backtest(df, loss=0.02, step=0.015, overnight=False, cost=0.0005, borrow=0.05,
-             hi=70, lo=30, mid=50, max_units=3, sides=(1, -1)):
+             hi=70, lo=30, mid=50, max_units=3, sides=(1, -1), allow=None):
+    """allow: 봉마다 허용 방향(1 롱만, -1 숏만, 2 둘 다, 0 없음). None이면 둘 다."""
     o, h, l, c = (df[k].to_numpy(float) for k in ("Open", "High", "Low", "Close"))
     R = rsi(df["Close"]).to_numpy()
     day = df.index.normalize()
@@ -210,9 +211,10 @@ def backtest(df, loss=0.02, step=0.015, overnight=False, cost=0.0005, borrow=0.0
             elif stage == 0 and len(units) < max_units and r > hi and c[i] >= units[-1][0] * (1 + step):
                 pending = ("add",)
         if side == 0 and pending is None and locked_day != day[i] and not (last_of_day[i] and not overnight):
-            if -1 in sides and rp <= hi < r:
+            al = 2 if allow is None else allow[i]
+            if -1 in sides and al in (-1, 2) and rp <= hi < r:
                 pending = ("enter", -1)
-            elif 1 in sides and rp >= lo > r:
+            elif 1 in sides and al in (1, 2) and rp >= lo > r:
                 pending = ("enter", 1)
         # 숏을 RSI 30에서 정리하는 봉이 롱 진입 신호와 겹치면 정리 후 다음 봉에 판단
         curve[i] = eq + (unreal(c[i]) if side else 0)

@@ -12,17 +12,17 @@ permissions:
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - run: pip install yfinance pandas numpy matplotlib lxml
-      - name: 마틴 룩 눌림목 (일봉)
+      - name: 매매 복기와 보강 (학습/검증 분리)
         working-directory: strategy-v2
         continue-on-error: true
-        run: python luk_pullback.py 2>&1 | tee log_luk.txt
+        run: python review_improve.py 2>&1 | tee log_review.txt
       - name: 결과를 이 임시 브랜치에 저장
         run: |
           git config user.name "github-actions[bot]"
