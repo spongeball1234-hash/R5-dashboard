@@ -248,7 +248,12 @@ def levels(s):
                 j = max((i for i, (_, w) in enumerate(lst) if w not in ('50일선', '200일선', '52주 최고가')), default=None)
                 if j is not None: lst[j] = (v, why)
     up.sort(key=lambda c: c[0]); dn.sort(key=lambda c: -c[0])
-    return dict(last=r(last), chg=r((last / s.iloc[-2] - 1) * 100), ma50=r(m50), ma200=r(m200), hi52=r(hi52),
+    # 가격대 차트용: 최근 130거래일 종가와 50·200일선
+    N = 130; a50, a200 = s.rolling(50).mean(), s.rolling(200).mean()
+    rr = lambda x: None if pd.isna(x) else r(x)
+    hist = dict(dates=[d.strftime('%Y-%m-%d') for d in s.index[-N:]], c=[rr(v) for v in s.iloc[-N:]],
+                m50=[rr(v) for v in a50.iloc[-N:]], m200=[rr(v) for v in a200.iloc[-N:]])
+    return dict(hist=hist, last=r(last), chg=r((last / s.iloc[-2] - 1) * 100), ma50=r(m50), ma200=r(m200), hi52=r(hi52),
                 res=[dict(v=r(v), why=w) for v, w in up], sup=[dict(v=r(v), why=w) for v, w in dn],
                 date=s.index[-1].strftime('%Y-%m-%d'))
 
