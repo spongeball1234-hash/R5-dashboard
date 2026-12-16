@@ -262,6 +262,25 @@ def s_vote_vt(D, target=0.45):
     return (np.floor(w * 10) / 10).fillna(0.0)
 
 
+def credit_ok(D):
+    if "credit" not in D:
+        return pd.Series(True, D.index)
+    cr = D["credit"]
+    mc = sma(cr, 100)
+    return hysteresis(cr > mc * 1.002, cr < mc * 0.998, init=True) | mc.isna()
+
+
+def s_r5_credit(D):
+    """⑥ R5 + 신용 안전장치: 하이일드÷국채 비율이 100일 평균 아래로 꺾이면 R5 신호를 무시하고 현금."""
+    return s_r5(D).where(credit_ok(D), 0.0)
+
+
+def s_r5_vote(D):
+    """⑦ R5 + 투표 안전장치: 4신호 중 찬성이 1개 이하면 현금 (R5의 약세장 반등 매수를 막음)."""
+    n, k = _votes(D)
+    return s_r5(D).where(n >= k - 2, 0.0)
+
+
 # ─────────────── ⑤ VWAP (메이슨 글을 일봉·월간 기준으로 옮김) ───────────────
 def anchored_vwap(D, key):
     """key가 바뀔 때마다 새로 시작하는 VWAP과 거래량 가중 표준편차(트레이딩뷰 방식, 가격=(고+저+종)/3)."""
@@ -397,6 +416,8 @@ def strategies():
         "③b투표+폭(2004~)": (lambda D: s_vote(D, True), 0.0, None),
         "④투표×변동성": (s_vote_vt, 0.1, None),
         "⑤aVWAP월간밴드": (s_vwap_band, 0.0, None),
+        "⑥R5+신용": (s_r5_credit, 0.0, None),
+        "⑦R5+투표": (s_r5_vote, 0.0, None),
         "⑤bVWAP주간+월간": (s_vwap_wm, 0.0, None),
     }
 
@@ -430,7 +451,7 @@ def main(argv=None):
     os.makedirs(OUT, exist_ok=True)
 
     if a.today:
-        for name in ("①추세+변동성", "②변동성맞춤", "③투표(4신호)", "④투표×변동성", "R5(기존)"):
+        for name in ("①추세+변동성", "②변동성맞춤", "③투표(4신호)", "④투표×변동성", "R5(기존)", "⑥R5+신용", "⑦R5+투표"):
             f = strategies()[name][0]
             w = f(D)
             print(f"{D.index[-1].date()} 종가 기준 {name}: 내일 시가 목표 TQQQ 비중 {w.iloc[-1]:.0%}")
@@ -464,7 +485,7 @@ def main(argv=None):
                 best, bp = st["Calmar"], p
         so = stats(run(D, f(D, **bp), a.cost, band, OOS_START))
         oos.append(dict(전략=name, 고른값=str(bp), 표본내Calmar=best, **{f"표본외 {k}": v for k, v in so.items()}))
-    for name in ("R5(기존)", "③투표(4신호)", "⑤aVWAP월간밴드", "⑤bVWAP주간+월간", "TQQQ 보유(비교)"):
+    for name in ("R5(기존)", "⑥R5+신용", "⑦R5+투표", "③투표(4신호)", "⑤aVWAP월간밴드", "⑤bVWAP주간+월간", "TQQQ 보유(비교)"):
         f, band, _ = strategies()[name]
         so = stats(run(D, f(D), a.cost, band, OOS_START))
         oos.append(dict(전략=name, 고른값="고정", 표본내Calmar=np.nan, **{f"표본외 {k}": v for k, v in so.items()}))
@@ -541,5 +562,21 @@ def fake_raw(seed=0):
             "HY": df(hy, hy), "TR": df(tr, tr)}
 
 
+def check(argv=None):
+    """VWAP 신호 점검: 켜진 날과 꺼진 날 다음 날 QQQ 시가→종가·종가→종가 평균 수익."""
+    D = build(fetch(True))
+    nxt = D["qc"].shift(-1) / D["qc"] - 1
+    for name, f in (("⑤a", s_vwap_band), ("⑤b", s_vwap_wm), ("①", s_trend_vol), ("R5", s_r5)):
+        w = f(D)
+        on = w > 0
+        print(f"{name}: 켜진 날 {on.mean():.0%}, 다음날 QQQ 평균 켜짐 {nxt[on].mean()*100:.3f}% / 꺼짐 {nxt[~on].mean()*100:.3f}%, "
+              f"신호 바뀐 횟수 {(w.diff().abs() > 0).sum()}")
+        eq = run(D, w, 0.0, 0.0, D.index[0] + pd.Timedelta(days=300))
+        print(f"   비용 0일 때 CAGR {stats(eq)['CAGR']:.3f}")
+
+
 if __name__ == "__main__":
-    main()
+    if "--check" in sys.argv:
+        check()
+    else:
+        main()

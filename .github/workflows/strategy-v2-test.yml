@@ -32,6 +32,10 @@ jobs:
       - name: 오늘 목표 비중
         working-directory: strategy-v2
         run: python v2_backtest.py --offline --today | tee log_today.txt
+      - name: VWAP 신호 점검
+        working-directory: strategy-v2
+        continue-on-error: true
+        run: python v2_backtest.py --offline --check | tee log_check.txt
       - name: 장중 VWAP (15분봉·1시간봉)
         working-directory: strategy-v2
         continue-on-error: true
