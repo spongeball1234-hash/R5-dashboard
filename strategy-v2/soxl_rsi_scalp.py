@@ -47,6 +47,33 @@ def fetch(interval, period):
     return df
 
 
+def fix_splits(df, name=""):
+    """봉 사이 갭이 분할 비율(2~20배)과 맞고 40% 넘게 튀면 주식 분할로 보고 이전 가격을 맞춤."""
+    df = df.copy()
+    o, c = df["Open"].to_numpy(float), df["Close"].to_numpy(float)
+    big = []
+    for i in range(1, len(df)):
+        r = o[i] / c[i - 1]
+        big.append((abs(np.log(r)), i, r))
+    big.sort(reverse=True)
+    print(f"[{name}] 가장 큰 봉 사이 갭 5개:", [(str(df.index[i]), round(r, 3)) for _, i, r in big[:5]])
+    for _, i, r in big:
+        if abs(np.log(r)) < np.log(1.4):
+            break
+        for k in range(2, 21):
+            for f in (k, 1 / k):
+                if abs(r * f - 1) < 0.06:
+                    adj = 1 / f
+                    df.iloc[:i, :4] = df.iloc[:i, :4] * adj
+                    df.iloc[:i, 4] = df.iloc[:i, 4] / adj
+                    print(f"[{name}] {df.index[i]} 갭 {r:.3f} → 분할 {f if f > 1 else '1/' + str(k)} 로 보고 이전 가격 조정")
+                    break
+            else:
+                continue
+            break
+    return df
+
+
 def fake(n=4000, seed=1):
     rng = np.random.default_rng(seed)
     days = pd.bdate_range("2025-01-02", periods=n // 26 + 1)
@@ -242,8 +269,8 @@ def main():
     if a.selftest:
         sets["가짜 15분봉"] = fake()
     else:
-        sets["15분봉(최근 60일)"] = fetch("15m", "60d")
-        sets["1시간봉(최근 2년)"] = fetch("1h", "730d")
+        sets["15분봉(최근 60일)"] = fix_splits(fetch("15m", "60d"), "15분봉")
+        sets["1시간봉(최근 2년)"] = fix_splits(fetch("1h", "730d"), "1시간봉")
 
     rows = []
     for name, df in sets.items():
