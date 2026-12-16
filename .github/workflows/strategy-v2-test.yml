@@ -19,23 +19,10 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install yfinance pandas numpy matplotlib
-      - name: 일봉 백테스트 (편도 0.1%)
-        working-directory: strategy-v2
-        run: |
-          python v2_backtest.py | tee log_base.txt
-          mv results results_cost10
-      - name: 비용 민감도 (편도 0.2%)
-        working-directory: strategy-v2
-        run: |
-          python v2_backtest.py --offline --cost 0.002 | tee log_cost20.txt
-          mv results results_cost20
-      - name: 오늘 목표 비중
-        working-directory: strategy-v2
-        run: python v2_backtest.py --offline --today | tee log_today.txt
-      - name: VWAP 신호 점검
+      - name: SOXL 15분봉 RSI 단타
         working-directory: strategy-v2
         continue-on-error: true
-        run: python v2_backtest.py --offline --check | tee log_check.txt
+        run: python soxl_rsi_scalp.py | tee log_soxl.txt
       - name: 장중 VWAP (15분봉·1시간봉)
         working-directory: strategy-v2
         continue-on-error: true
@@ -44,6 +31,6 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -f strategy-v2/results_* strategy-v2/log_*.txt
+          git add -f strategy-v2/results* strategy-v2/log_*.txt
           git commit -m "결과: 전략 v2 백테스트" || true
           git push origin HEAD:strategy-v2-test
