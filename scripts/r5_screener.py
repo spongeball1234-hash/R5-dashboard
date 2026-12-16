@@ -32,6 +32,15 @@ P = dict(
     pre2_gap=0.05,        # 2단계 직전: 횡보 고점 아래 5% 안까지 올라옴
     gc_days=5,            # 골든크로스: 최근 5거래일 안
     spark_days=160,       # 카드 차트에 넣을 일수
+    # 하락 끝 200일선 전환 (K-GEUN Stage Transition 스크리너를 보고 비슷하게 만든 조건)
+    tr_look=126,          # 하락 비율을 볼 기간(거래일, 약 6개월)
+    tr_bear=0.80,         # 그 기간 중 50일선이 200일선 아래였던 날이 80% 이상
+    tr_cross=20,          # 최근 20거래일 안에 종가가 200일선을 위로 넘음
+    tr_hold=3,            # 확정: 최근 3거래일 연속 200일선 위
+    tr_slope=-0.01,       # 확정: 200일선 20일 기울기가 −1%보다 완만(내려가다 멈춤)
+    tr_far=0.15,          # 200일선보다 15% 넘게 위면 늦어서 뺌
+    tr_near=0.05,         # 초기: 200일선 아래 5% 안까지 올라옴
+    tr_dv=5.0,            # 하루 평균 거래대금 500만 달러 이상(20일 평균)
 )
 PRESETS = {
     'stage12': {'name': '1→2단계 돌파',
@@ -40,6 +49,10 @@ PRESETS = {
                 'desc': '1단계 바닥을 다지는 중인데 횡보 고점 5% 아래까지 올라왔고, 30주선이 고개를 들고, 시장보다 힘이 세지는 종목'},
     'base200': {'name': '횡보 후 200일선 돌파',
                 'desc': '30주선 근처에서 12주 넘게 옆으로 가다가, 최근 3거래일 안에 200일선을 위로 뚫은 종목'},
+    'trans':   {'name': '하락 끝 전환 확정',
+                'desc': '반년 가까이 하락 배열이던 종목이 최근 200일선 위로 올라와 3일 넘게 버티고, 짧은 이동평균선이 정배열로 선 종목'},
+    'trans_e': {'name': '하락 끝 전환 초기',
+                'desc': '반년 가까이 하락 배열이던 종목이 200일선 바로 아래까지 올라왔거나 막 넘었고, 짧은 이동평균선이 위를 향하는 종목'},
     'golden':  {'name': '골든크로스',
                 'desc': '최근 5거래일 안에 50일선이 200일선을 위로 넘은 종목'},
 }
@@ -216,6 +229,37 @@ def pre2(w, ma, rs, c):
     b.update(pre_gap=r((top / last - 1) * 100, 1))
     return b
 
+def transition(d, c, s50, s200):
+    """긴 하락 배열 뒤 200일선 위로 올라오며 이동평균선이 정배열되는지"""
+    L = P['tr_look']
+    if len(c) < 200 + L + 25:
+        return None
+    bear = float((s50.iloc[-L:] < s200.iloc[-L:]).mean())
+    if bear < P['tr_bear']:
+        return None
+    dv = float((c * d['Volume']).iloc[-20:].mean()) / 1e6
+    if dv < P['tr_dv']:
+        return None
+    e10 = c.ewm(span=10, adjust=False).mean()
+    s20 = c.rolling(20).mean()
+    last, m200 = c.iloc[-1], s200.iloc[-1]
+    dist = last / m200 - 1
+    slope = s200.iloc[-1] / s200.iloc[-21] - 1
+    up = c > s200
+    k = P['tr_cross']
+    xs = [i for i in range(1, k + 1) if up.iloc[-i] and not up.iloc[-i - 1]]
+    short_up = last > s20.iloc[-1] > s50.iloc[-1] and s20.iloc[-1] > s20.iloc[-6] and s50.iloc[-1] >= s50.iloc[-11]
+    out = dict(tr_bear=r(bear * 100, 1), tr_dv=r(dv, 1), tr_dist=r(dist * 100, 1), tr_slope=r(slope * 100, 2),
+               tr_x=str(c.index[-xs[-1]].date()) if xs else '')
+    if dist > P['tr_far'] or not short_up:
+        return None
+    hold = bool(up.iloc[-P['tr_hold']:].all())
+    if xs and hold and last > e10.iloc[-1] and slope >= P['tr_slope']:
+        return dict(kind='trans', **out)
+    if (xs and up.iloc[-1]) or (-P['tr_near'] <= dist <= 0):
+        return dict(kind='trans_e', **out)
+    return None
+
 def check(d, spy_w=None):
     if len(d) < 260:
         return None
@@ -260,7 +304,12 @@ def check(d, spy_w=None):
             if hp:
                 hits.append('pre2'); info.update(hp)
 
-    # 3) 골든크로스
+    # 3) 하락 끝 200일선 전환 (확정 / 초기)
+    tr = transition(d, c, s50, s200)
+    if tr:
+        hits.append(tr.pop('kind')); info.update(tr)
+
+    # 4) 골든크로스
     for i in range(1, P['gc_days'] + 1):
         if s50.iloc[-i] > s200.iloc[-i] and s50.iloc[-i-1] <= s200.iloc[-i-1]:
             hits.append('golden'); info.update(gc=str(c.index[-i].date())); break
