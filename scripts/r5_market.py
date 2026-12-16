@@ -237,12 +237,194 @@ def movers():
                 name = str(inf.get('shortName') or t)[:24]
             except Exception:
                 name = t
-            got.append([name, t, rn(v, 2), ''])
+            got.append([name, t, rn(v, 2), reason(t)])
         return got
     up = pick([(t, v) for t, v in srt[::-1][:12] if v > 0])
     dn = pick([(t, v) for t, v in srt[:12] if v < 0])
     return dict(adv=sum(1 for v in ch.values() if v > 0), dec=sum(1 for v in ch.values() if v < 0),
                 n=len(ch), up=up, dn=dn), ch
+
+
+# ---------- 이번 주 경제 일정 ----------
+KST = dt.timezone(dt.timedelta(hours=9))
+WD = '월화수목금토일'
+EV_KO = {
+ 'CPI m/m': '소비자물가(CPI)', 'CPI y/y': '소비자물가(CPI) 1년 전 대비', 'Core CPI m/m': '근원 소비자물가',
+ 'PPI m/m': '생산자물가(PPI)', 'Core PPI m/m': '근원 생산자물가', 'Retail Sales m/m': '소매판매',
+ 'Core Retail Sales m/m': '근원 소매판매', 'Non-Farm Employment Change': '비농업 고용', 'Unemployment Rate': '실업률',
+ 'Average Hourly Earnings m/m': '평균 시간당 임금', 'Federal Funds Rate': '연준 기준금리 결정', 'FOMC Statement': 'FOMC 성명',
+ 'FOMC Press Conference': '연준 의장 기자회견', 'FOMC Meeting Minutes': 'FOMC 의사록', 'Advance GDP q/q': 'GDP 속보치',
+ 'Prelim GDP q/q': 'GDP 잠정치', 'Final GDP q/q': 'GDP 확정치', 'Core PCE Price Index m/m': '근원 PCE 물가',
+ 'ISM Manufacturing PMI': 'ISM 제조업 지수', 'ISM Services PMI': 'ISM 서비스업 지수',
+ 'Flash Manufacturing PMI': '제조업 PMI 속보치', 'Flash Services PMI': '서비스업 PMI 속보치',
+ 'Unemployment Claims': '신규 실업수당 청구', 'JOLTS Job Openings': '구인 건수(JOLTS)', 'CB Consumer Confidence': '소비자신뢰지수',
+ 'Prelim UoM Consumer Sentiment': '미시간대 소비자심리 속보치', 'Revised UoM Consumer Sentiment': '미시간대 소비자심리 확정치',
+ 'Durable Goods Orders m/m': '내구재 주문', 'Core Durable Goods Orders m/m': '근원 내구재 주문', 'Building Permits': '건축 허가',
+ 'Housing Starts': '주택 착공', 'Existing Home Sales': '기존 주택 판매', 'New Home Sales': '신규 주택 판매',
+ 'Empire State Manufacturing Index': '뉴욕 제조업 지수', 'Philly Fed Manufacturing Index': '필라델피아 제조업 지수',
+ 'ADP Non-Farm Employment Change': 'ADP 민간 고용', 'Main Refinancing Rate': '유럽중앙은행 금리 결정',
+ 'Official Bank Rate': '영란은행 금리 결정', 'BOJ Policy Rate': '일본은행 금리 결정', 'Cash Rate': '호주 금리 결정',
+ 'Overnight Rate': '캐나다 금리 결정', 'Trade Balance': '무역수지', 'Industrial Production m/m': '산업생산',
+ 'Pending Home Sales m/m': '미결 주택 판매', 'Treasury Currency Report': '재무부 환율 보고서',
+}
+CTRY = {'USD': '미국', 'EUR': '유럽', 'GBP': '영국', 'JPY': '일본', 'CNY': '중국', 'CAD': '캐나다', 'AUD': '호주'}
+
+def calendar():
+    import requests
+    try:
+        r = requests.get('https://nfs.faireconomy.media/ff_calendar_thisweek.json',
+                         headers={'User-Agent': 'Mozilla/5.0'}, timeout=20)
+        r.raise_for_status()
+        ev = r.json()
+    except Exception as e:
+        log('calendar fail', e)
+        return None
+    rows = []
+    for e in ev:
+        c, imp, ti = e.get('country'), e.get('impact'), str(e.get('title') or '')
+        rate = any(k in ti for k in ('Rate', 'Policy', 'FOMC'))
+        if not ((c == 'USD' and imp in ('High', 'Medium')) or (imp == 'High' and rate and c in CTRY)):
+            continue
+        try:
+            t = dt.datetime.fromisoformat(str(e['date'])).astimezone(KST)
+        except Exception:
+            continue
+        name = EV_KO.get(ti)
+        if not name:
+            if c != 'USD' and not rate:
+                continue
+            name = ti
+        if c != 'USD' and not name.startswith(('유럽', '영란', '일본', '호주', '캐나다')):
+            name = CTRY.get(c, c) + ' ' + name
+        elif c == 'USD' and not name.startswith(('연준', 'FOMC', '재무부')):
+            name = '미국 ' + name
+        sub = ' · '.join(x for x in [('예상 ' + str(e['forecast'])) if e.get('forecast') else '',
+                                     ('이전 ' + str(e['previous'])) if e.get('previous') else ''] if x)
+        rows.append([t.strftime('%Y-%m-%d'), f'{t.day}일({WD[t.weekday()]})', t.strftime('%H:%M'), name, sub,
+                     '금리' if rate else '경제', 1 if imp == 'High' else 0])
+    rows.sort(key=lambda x: (x[0], x[2]))
+    # 같은 시각에 같은 이름이 겹치면 하나만
+    seen, out = set(), []
+    for x in rows:
+        k = (x[0], x[2], x[3])
+        if k not in seen:
+            seen.add(k); out.append(x)
+    return out
+
+# ---------- 실적 일정 ----------
+BIG = [('NVDA', '엔비디아'), ('AAPL', '애플'), ('MSFT', '마이크로소프트'), ('AMZN', '아마존'), ('GOOGL', '알파벳'),
+       ('META', '메타'), ('AVGO', '브로드컴'), ('TSLA', '테슬라'), ('COST', '코스트코'), ('NFLX', '넷플릭스'),
+       ('AMD', 'AMD'), ('MU', '마이크론'), ('ORCL', '오라클'), ('ADBE', '어도비')]
+
+def earnings():
+    import yfinance as yf
+    px = load([t for t, _ in BIG], '6mo')
+    now = pd.Timestamp.now(tz='America/New_York')
+    up, done = [], []
+    for t, n in BIG:
+        try:
+            df = yf.Ticker(t).get_earnings_dates(limit=8)
+        except Exception as e:
+            log('earn fail', t, e)
+            continue
+        if df is None or not len(df):
+            continue
+        df = df.sort_index()
+        fut = df[df.index >= now - pd.Timedelta(hours=12)]
+        fut = fut[fut['Reported EPS'].isna()] if 'Reported EPS' in fut else fut
+        if len(fut):
+            d = fut.index[0]
+            h = d.tz_convert('America/New_York').hour
+            est = fut.iloc[0].get('EPS Estimate')
+            up.append([d.strftime('%Y-%m-%d'), 'bmo' if h < 12 else ('amc' if h >= 15 else None), n, t,
+                       rn(est, 2) if est is not None and not pd.isna(est) else None, ''])
+        past = df[(df.index < now) & df['Reported EPS'].notna()] if 'Reported EPS' in df else df.iloc[0:0]
+        if len(past):
+            d = past.index[-1]
+            if (now - d).days <= 45:
+                sp = past.iloc[-1].get('Surprise(%)')
+                sp = None if sp is None or pd.isna(sp) else float(sp)
+                res = 'inline' if sp is None or abs(sp) < 2 else ('beat' if sp > 0 else 'miss')
+                mv = None
+                s = px.get(t)
+                if s is not None:
+                    s = s.copy(); s.index = pd.to_datetime(s.index).tz_localize(None).normalize()
+                    day = pd.Timestamp(d.tz_convert('America/New_York').date())
+                    h = d.tz_convert('America/New_York').hour
+                    try:
+                        if h < 12:   # 개장 전: 전날 종가 → 그날 종가
+                            i = s.index.searchsorted(day)
+                            if 0 < i < len(s): mv = (s.iloc[i] / s.iloc[i - 1] - 1) * 100
+                        else:        # 마감 뒤: 그날 종가 → 다음 날 종가
+                            i = s.index.searchsorted(day, side='right')
+                            if 0 < i < len(s): mv = (s.iloc[i] / s.iloc[i - 1] - 1) * 100
+                    except Exception:
+                        pass
+                done.append((d, [n, t, res, rn(mv, 1)]))
+    up.sort(key=lambda x: x[0])
+    done = [x[1] for x in sorted(done, key=lambda x: x[0], reverse=True)]
+    if not up and not done:
+        return None
+    return dict(up=up[:8], done=done[:4])
+
+# ---------- 뉴스 ----------
+NEWS_Q = [('미국', '뉴욕증시'), ('반도체', '반도체 주가'), ('금리', '연준 금리'), ('한국', '코스피'), ('빅테크', '나스닥 빅테크')]
+
+def news():
+    import requests, xml.etree.ElementTree as ET, urllib.parse, email.utils
+    out, seen = [], set()
+    now = dt.datetime.now(dt.timezone.utc)
+    for cat, q in NEWS_Q:
+        try:
+            u = 'https://news.google.com/rss/search?q=' + urllib.parse.quote(q + ' when:1d') + '&hl=ko&gl=KR&ceid=KR:ko'
+            r = requests.get(u, headers={'User-Agent': 'Mozilla/5.0'}, timeout=20)
+            r.raise_for_status()
+            items = ET.fromstring(r.content).findall('./channel/item')
+        except Exception as e:
+            log('news fail', q, e)
+            continue
+        got = 0
+        for it in items:
+            title = (it.findtext('title') or '').strip()
+            src = (it.findtext('source') or '').strip()
+            if src and title.endswith(' - ' + src):
+                title = title[: -len(' - ' + src)]
+            key = title[:18]
+            if not title or key in seen:
+                continue
+            try:
+                t = email.utils.parsedate_to_datetime(it.findtext('pubDate'))
+            except Exception:
+                continue
+            if (now - t).total_seconds() > 36 * 3600:
+                continue
+            seen.add(key)
+            k = t.astimezone(KST)
+            out.append([cat, title[:70], '', f'{src[:20]} · {k.day}일 {k.hour}시'.strip(' ·')])
+            got += 1
+            if got >= (2 if cat in ('미국', '반도체') else 1):
+                break
+    return out or None
+
+def reason(t):
+    import yfinance as yf
+    try:
+        items = yf.Ticker(t).news or []
+    except Exception:
+        return ''
+    now = dt.datetime.now(dt.timezone.utc)
+    for it in items[:8]:
+        c = it.get('content') or it
+        ti = str(c.get('title') or '').strip()
+        ts = c.get('pubDate') or c.get('providerPublishTime')
+        try:
+            when = dt.datetime.fromtimestamp(ts, dt.timezone.utc) if isinstance(ts, (int, float)) else \
+                dt.datetime.fromisoformat(str(ts).replace('Z', '+00:00'))
+        except Exception:
+            when = None
+        if ti and (when is None or (now - when).days <= 3):
+            return ti[:90]
+    return ''
 
 def main():
     ap = argparse.ArgumentParser()
@@ -334,6 +516,34 @@ def main():
     except Exception as e:
         log('movers fail', e)
         out['mv'] = None
+
+    for k, f in (('cal', calendar), ('ea', earnings), ('news', news)):
+        try:
+            out[k] = f()
+        except Exception as e:
+            log(k, 'fail', e)
+            out[k] = None
+
+    # 이번 주 큰 종목 실적도 일정에 넣어요(한국 날짜로)
+    try:
+        if out.get('ea'):
+            today = dt.datetime.now(KST).date()
+            end = today + dt.timedelta(days=7)
+            add = []
+            for iso, tm, n, t, eps, _ in out['ea']['up']:
+                d = dt.date.fromisoformat(iso)
+                if tm == 'amc':
+                    d, when, sub = d + dt.timedelta(days=1), '새벽', f'미국 {d.day}일 장 마감 뒤'
+                elif tm == 'bmo':
+                    when, sub = '밤', '미국 장 시작 전'
+                else:
+                    when, sub = '-', '시각 미정'
+                if today <= d <= end:
+                    add.append([d.isoformat(), f'{d.day}일({WD[d.weekday()]})', when, f'{n} 실적', sub, '실적', 1])
+            if add:
+                out['cal'] = sorted((out.get('cal') or []) + add, key=lambda x: (x[0], x[2]))
+    except Exception as e:
+        log('cal earnings fail', e)
 
     os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
     with open(a.out, 'w', encoding='utf-8') as f:
