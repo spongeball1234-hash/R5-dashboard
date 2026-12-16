@@ -2,10 +2,11 @@
 
 평일 아침 7시 30분(한국 시간)에 깃허브가 두 프로그램을 돌려서 `data/` 폴더에 결과를 저장해요.
 
+- `scripts/r5_market.py` → `data/market.json` : 시장 탭(VIX·공포탐욕·지수·선물·옵션·금리·환율·원자재), 관심 탭 히트맵과 큰 움직임
 - `scripts/r5_flow.py` → `data/flow.json` : 흐름 탭(매크로 겹쳐 보기, 섹터), 시장 폭, QQQ·TQQQ 가격대 보드
 - `scripts/r5_screener.py` → `data/scan.json` : 검색 탭
 
-대시보드(`index.html`)는 열릴 때 같은 자리의 `data/flow.json`, `data/scan.json` 을 찾아서 있으면 바로 보여 줘요.
+대시보드(`index.html`)는 열릴 때 같은 자리의 `data/market.json`, `data/flow.json`, `data/scan.json` 을 찾아서 있으면 바로 보여 줘요.
 
 ## 처음 한 번 할 일
 

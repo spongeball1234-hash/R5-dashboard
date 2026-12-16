@@ -162,13 +162,14 @@ def options(spot):
                 list(p30[p30['strike'] == k]['impliedVolatility']) if x and 0.05 < float(x) < 1.5]
         if vals:
             iv = rn(sum(vals) / len(vals) * 100, 1)
-    # 콜벽·풋벽(45일 안 미결제약정 합)
-    allc = pd.concat([c for _, c, _ in chains.values()])
-    allp = pd.concat([p for _, _, p in chains.values()])
+    # 콜벽·풋벽: 2주 안 만기의 미결제약정 합, 지금 가격 ±8% 안에서
+    wk = [v for v in chains.values() if (v[0] - today).days <= 14] or list(chains.values())
+    allc = pd.concat([c for _, c, _ in wk])
+    allp = pd.concat([p for _, _, p in wk])
     co = allc.groupby('strike')['openInterest'].sum()
     po = allp.groupby('strike')['openInterest'].sum()
-    co = co[(co.index >= spot) & (co.index <= spot * 1.15)]
-    po = po[(po.index <= spot) & (po.index >= spot * .85)]
+    co = co[(co.index >= spot) & (co.index <= spot * 1.08)]
+    po = po[(po.index <= spot) & (po.index >= spot * .92)]
     cw = rn(co.idxmax(), 1) if len(co) and co.max() > 0 else None
     pw = rn(po.idxmax(), 1) if len(po) and po.max() > 0 else None
     # 감마 전환선: 딜러 감마 합이 0이 되는 가격
@@ -222,13 +223,24 @@ def movers():
         return None, ch
     srt = sorted(ch.items(), key=lambda x: x[1])
     import yfinance as yf
-    def nm(t):
-        try:
-            return str(yf.Ticker(t).info.get('shortName') or t)[:24]
-        except Exception:
-            return t
-    up = [[nm(t), t, rn(v, 2), ''] for t, v in srt[::-1][:5] if v > 0]
-    dn = [[nm(t), t, rn(v, 2), ''] for t, v in srt[:5] if v < 0]
+    def pick(items):
+        # 목록이 오래돼서 다른 상품(ETF 등)으로 바뀐 기호는 건너뛰어요
+        got = []
+        for t, v in items:
+            if len(got) >= 5:
+                break
+            try:
+                inf = yf.Ticker(t).info
+                if str(inf.get('quoteType', 'EQUITY')).upper() != 'EQUITY':
+                    log('skip not equity', t)
+                    continue
+                name = str(inf.get('shortName') or t)[:24]
+            except Exception:
+                name = t
+            got.append([name, t, rn(v, 2), ''])
+        return got
+    up = pick([(t, v) for t, v in srt[::-1][:12] if v > 0])
+    dn = pick([(t, v) for t, v in srt[:12] if v < 0])
     return dict(adv=sum(1 for v in ch.values() if v > 0), dec=sum(1 for v in ch.values() if v < 0),
                 n=len(ch), up=up, dn=dn), ch
 
@@ -236,7 +248,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--out', default='market.json')
     a = ap.parse_args()
-    out = dict(kind='r5-market', v=1, made=dt.datetime.utcnow().strftime('%Y-%m-%d %H:%M'))
+    out = dict(kind='r5-market', v=1, made=dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%d %H:%M'))
     tick = [t for _, t, _ in SPOT] + [t for _, t in TILES] + [t for t, _ in HEAT] + VOL
     D = load(tick, '1y')
     log('loaded', len(D), 'of', len(tick), 'missing', [t for t in tick if t not in D])

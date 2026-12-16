@@ -517,13 +517,13 @@ nav.tb .wrap{gap:2px}
  <section class="tab on" id="t-market" aria-label="시장">
   <section class="card risk fg" aria-labelledby="rkh">
    <h2 id="rkh" style="position:absolute;left:-9999px">시장 위험</h2>
-   <p class="find">미국 증시가 1% 넘게 내렸고, VIX는 경계, 공포탐욕지수는 극도의 공포예요</p>
+   <p class="find" id="mkfind">미국 증시가 1% 넘게 내렸고, VIX는 경계, 공포탐욕지수는 극도의 공포예요</p>
    <div class="rk2">
     <div class="rkc">
      <div class="lbl">VIX 공포지수</div>
-     <div class="big num">24.61</div>
-     <div class="chg num up">▲ 1.36 (5.85%)</div>
-     <span class="lvl">경계</span>
+     <div class="big num" id="vxv">24.61</div>
+     <div class="chg num up" id="vxc">▲ 1.36 (5.85%)</div>
+     <span class="lvl" id="vxl">경계</span>
      <div class="vgw"><div class="vg" id="vg"></div><div class="vmk" id="vxm"></div></div>
      <div class="lbl sm">경계 20~30 · 공포 30~</div>
     </div>
@@ -537,12 +537,12 @@ nav.tb .wrap{gap:2px}
    </div>
    <div class="hist" id="fghist"></div>
    <div class="facts">
-    <div><span class="lbl">나스닥 VIX (VXN)</span><b class="num">약 31</b></div>
-    <div><span class="lbl">VIX ÷ 3개월 VIX</span><b class="num">0.96 <span class="chip2 ok">정상</span></b></div>
-    <div><span class="lbl">S&amp;P 500 고점 대비</span><b class="num dn">−10.7%</b></div>
+    <div><span class="lbl">나스닥 VIX (VXN)</span><b class="num" id="vxn">약 31</b></div>
+    <div><span class="lbl">VIX ÷ 3개월 VIX</span><b class="num" id="vxr">0.96 <span class="chip2 ok">정상</span></b></div>
+    <div><span class="lbl">S&amp;P 500 고점 대비</span><b class="num dn" id="spdd">−10.7%</b></div>
    </div>
    <p class="asof" id="fgasof"></p>
-   <p class="asof2" style="margin-top:4px">VIX는 14일 종가, VXN과 3개월 VIX 비율은 11일 종가로 계산했어요. 비율이 1을 넘으면 단기 불안이 커졌다는 신호예요.</p>
+   <p class="asof2" id="vxasof" style="margin-top:4px">VIX는 14일 종가, VXN과 3개월 VIX 비율은 11일 종가로 계산했어요. 비율이 1을 넘으면 단기 불안이 커졌다는 신호예요.</p>
    <div class="btns"><button class="btn ghost" type="button" id="fgbtn" hidden>공포탐욕지수 새로 불러오기</button></div>
    <div id="fgmsg" class="lbl" aria-live="polite" style="min-height:1.2em;margin-top:6px"></div>
   </section>
@@ -550,7 +550,7 @@ nav.tb .wrap{gap:2px}
 
   <section class="card" aria-labelledby="ixh">
    <h2 id="ixh">주요 지수</h2>
-   <h3 class="ixg">지수 선물 <span class="lbl">15일 오후 3시 무렵</span></h3>
+   <h3 class="ixg">지수 선물 <span class="lbl" id="ixfl">15일 오후 3시 무렵</span></h3>
    <ul class="ix" id="ixf"></ul>
    <h3 class="ixg">현물 <span class="lbl">지수 · ETF</span></h3>
    <ul class="ix" id="ix"></ul>
@@ -565,7 +565,7 @@ nav.tb .wrap{gap:2px}
      <div class="xsmp" id="lvsmp" hidden>지금 보이는 숫자는 예시 값이에요. 흐름 탭에서 PC 흐름 프로그램의 결과 파일을 불러오면 실제 값으로 바뀌어요.</div>
     </li>
    </ul>
-   <p class="lbl" style="margin:12px 0 0">선물은 14일 미국 종가와 비교한 등락이에요. 미국 현물은 14일 종가, 한국은 15일 오전 10시 장중 값이에요. SOXX는 등락률만 찾았어요. QQQ를 누르면 지지·저항이 열려요.</p>
+   <p class="lbl" id="ixnote" style="margin:12px 0 0">선물은 14일 미국 종가와 비교한 등락이에요. 미국 현물은 14일 종가, 한국은 15일 오전 10시 장중 값이에요. SOXX는 등락률만 찾았어요. QQQ를 누르면 지지·저항이 열려요.</p>
   </section>
 
 
@@ -613,7 +613,7 @@ nav.tb .wrap{gap:2px}
    <p class="lbl" style="margin:6px 0 0">빨강은 신고가, 파랑은 신저가예요. 지수는 높은데 200일선 위 종목 비율이 계속 내려가면 소수 대형주가 지수를 끌고 있다는 뜻이에요.</p>
    <div class="xsmp" id="brsmp" hidden>지금 보이는 숫자는 예시 값이에요. 흐름 탭에서 PC 흐름 프로그램의 결과 파일을 불러오면 실제 값으로 바뀌어요.</div>
   </section>
-  <p class="note">제가 12월 15일 낮에 찾아 넣은 값이라 자동으로 바뀌지 않아요. 공포탐욕지수, 옵션 값은 버튼으로 새로 불러올 수 있어요.</p>
+  <p class="note" id="mknote">제가 12월 15일 낮에 찾아 넣은 값이라 자동으로 바뀌지 않아요. 공포탐욕지수, 옵션 값은 버튼으로 새로 불러올 수 있어요.</p>
  </section>
 
  <section class="tab" id="t-r5" aria-label="R5 신호">
@@ -2259,6 +2259,74 @@ function route(){
 }
 window.addEventListener('hashchange',route);
 route();
+// ---------- market.json (daily run) ----------
+function mkApply(M){
+  const kd=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s||''));return m?`${+m[2]}월 ${+m[3]}일`:''};
+  if(!M||M.kind!=='r5-market'||!/^\d{4}-\d{2}-\d{2}$/.test(String(M.asof||'')))return false;
+  const N=v=>v!=null&&isFinite(+v),d0=kd(M.asof),pc=v=>(v>=0?'▲ ':'▼ ')+Math.abs(+v).toFixed(2)+'%';
+  const fmt=(v,dg=2)=>(+v).toLocaleString('en-US',{minimumFractionDigits:dg,maximumFractionDigits:dg});
+  const set=(id,t)=>{const e=$(id);if(e)e.textContent=t};
+  let did=0;
+  // VIX
+  const V=M.vol;
+  if(V&&N(V.v)){did++;
+    set('vxv',(+V.v).toFixed(2));const c=$('vxc');c.textContent=`${V.c>=0?'▲':'▼'} ${Math.abs(V.c).toFixed(2)} (${Math.abs(V.p).toFixed(2)}%)`;c.className='chg num '+(V.c>=0?'up':'dn');
+    set('vxl',V.v<15?'안정':V.v<20?'보통':V.v<30?'경계':'공포');
+    $('vxm').style.left=Math.max(0,Math.min(100,(V.v-10)/30*100))+'%';
+    if(N(V.vxn))set('vxn',(+V.vxn).toFixed(1));
+    if(N(V.ratio)){const ok=V.ratio<=1;$('vxr').innerHTML=`${(+V.ratio).toFixed(2)} <span class="chip2 ${ok?'ok':'bad'}">${ok?'정상':'주의'}</span>`}
+    if(N(V.dd)){const e=$('spdd');e.textContent=(V.dd<0?'−':'')+Math.abs(V.dd).toFixed(1)+'%';e.className='num '+(V.dd<0?'dn':'')}
+    set('vxasof',`VIX·VXN·3개월 VIX는 ${kd(V.date||M.asof)} 종가예요. 비율이 1을 넘으면 단기 불안이 커졌다는 신호예요.`)}
+  // fear & greed
+  const F=M.fg;
+  if(F&&N(F.score)){did++;FG={score:+F.score,prev:N(F.prev)?+F.prev:null,week:N(F.week)?+F.week:null,month:N(F.month)?+F.month:null,year:N(F.year)?+F.year:null,
+    asOf:(kd(F.date)||d0)+' 미국 장',note:'매일 아침 CNN에서 자동으로 받아 온 값이에요.',src:[]};fgRender()}
+  // indices
+  if(Array.isArray(M.fut)&&M.fut.length){did++;
+    $('ixf').innerHTML=M.fut.filter(r=>N(r[1])&&N(r[2])).map(r=>ixRow([r[0],fmt(r[1]),+r[2]])).join('');
+    const mt=/^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})$/.exec(String(M.made||''));if(mt){const k=new Date(Date.UTC(+mt[1],mt[2]-1,+mt[3],+mt[4],+mt[5])+9*3600e3);set('ixfl',`${k.getUTCMonth()+1}월 ${k.getUTCDate()}일 ${k.getUTCHours()}시 ${k.getUTCMinutes()}분 무렵`)}}
+  if(Array.isArray(M.ix)&&M.ix.length){did++;
+    const lis=[...$('ix').children].filter(li=>li.querySelector('.n'));
+    M.ix.forEach(([n,v,p,cur])=>{if(!N(v)||!N(p))return;const kr=n==='코스피'||n==='코스닥';
+      const li=lis.find(l=>l.querySelector('.n').textContent.replace(/\s*\(장중\)$/,'')===n);if(!li)return;
+      li.querySelector('.n').textContent=n;li.querySelector('.v').textContent=(cur||'')+fmt(v);
+      const w=Math.min(Math.abs(p),mx)/mx*50,cl=p>=0?'up':'dn',i=li.querySelector('.bar i');
+      i.setAttribute('style',`${p>=0?'left:50%':'right:50%'};width:${w}%;background:var(--${cl})`);
+      const pe=li.querySelector('.p');pe.className='p num '+cl;pe.textContent=pc(p)});
+    const kr=M.ix.find(r=>r[0]==='코스피'),krt=kr&&kr[4]>M.asof?`한국은 ${kd(kr[4])} 장중 값`:'한국은 마지막 종가';
+    set('ixnote',`선물은 전날 정산가와 비교한 등락이에요. 미국 현물은 ${d0} 종가, ${krt}이에요. QQQ를 누르면 지지·저항이 열려요.`)}
+  // rates, fx, commodities
+  if(Array.isArray(M.tl)&&M.tl.length){did++;
+    const T=M.tl.filter(r=>N(r[1])&&N(r[2])).map(([n,v,c,k])=>{
+      if(k==='bp')return[n,(+v).toFixed(2)+'%',(c>=0?'▲ ':'▼ ')+Math.abs(c).toFixed(2)+'%p',c>=0?'up':'dn'];
+      if(n==='원·달러'){const dw=v-v/(1+c/100);return[n,Math.round(v).toLocaleString('en-US')+'원',(dw>=0?'▲ ':'▼ ')+Math.abs(dw).toFixed(1)+'원',dw>=0?'up':'dn']}
+      return[n,'$'+fmt(v,n==='비트코인'?0:2),pc(c),c>=0?'up':'dn']});
+    $('tiles').innerHTML=T.map(([n,v,c,cl])=>`<div class="tile"><span class="lbl">${esc(n)}</span><b class="num">${esc(v)}</b><span class="num ${cl}">${esc(c)}</span></div>`).join('')}
+  // options
+  const O=M.opt;
+  if(O&&N(O.spot)){did++;const n2=v=>N(v)?+v:null;
+    OPT={pcr:n2(O.pcr),iv:n2(O.iv),ivr:V&&N(V.vxnRank)?+V.vxnRank:null,em:n2(O.em),mp:n2(O.mp),spot:+O.spot,flip:n2(O.flip),cw:n2(O.cw),pw:n2(O.pw),asOf:'',src:[]};
+    optRender();set('optasof',`${d0} 종가로 계산했어요. 예상 폭·맥스페인은 ${kd(O.exp)} 만기, 1년 중 위치는 VXN 기준이에요. 옵션 사이트 값과 조금 다를 수 있어요.`)}
+  // heatmap
+  const H=M.hm;
+  if(H&&Array.isArray(H.rows)){did++;HM={rows:H.rows,ndx:N(H.ndx)?+H.ndx:null,asOf:d0,src:[]};hmRender();set('hmasof',`${d0} 미국 종가 기준. 매일 아침 자동으로 바뀌어요.`)}
+  // big movers
+  const G=M.mv;
+  if(G&&Array.isArray(G.up)&&Array.isArray(G.dn)){did++;
+    const rw=a=>a.filter(r=>r&&r[1]&&N(r[2])).map(r=>[String(r[0]).slice(0,24),String(r[1]),+r[2],'']);
+    MV={sample:false,asOf:M.asof,adv:N(G.adv)?G.adv:null,dec:N(G.dec)?G.dec:null,up:rw(G.up),dn:rw(G.dn),src:[]};mvRender();
+    set('mvasof',`${d0} 미국 장 기준, 나스닥 100 종목으로 계산했어요. 이유는 자동 실행에서 따로 찾지 않아요.`)}
+  if(!did)return false;
+  // headline
+  const sp=(M.ix||[]).find(r=>r[0]==='S&P 500');
+  if(sp&&N(sp[2])&&V&&N(V.v)){const p=+sp[2],a=Math.abs(p);
+    const mv=a<0.3?'미국 증시는 거의 그대로였고':p>0?`미국 증시가 ${a>=1?'1% 넘게':a.toFixed(1)+'%'} 올랐고`:`미국 증시가 ${a>=1?'1% 넘게':a.toFixed(1)+'%'} 내렸고`;
+    const vl=V.v<15?'안정':V.v<20?'보통':V.v<30?'경계':'공포';
+    set('mkfind',`${mv}, VIX는 ${vl}`+(F&&N(F.score)?`, 공포탐욕지수는 ${fgz(+F.score)[2]}예요`:'예요'))}
+  set('mknote',`숫자는 매일 아침 7시 30분 자동 실행 결과예요(${d0} 미국 종가). 이번 주 일정과 주요 뉴스는 제가 12월 15일에 넣은 것이라 자동으로 바뀌지 않아요.`);
+  return true;
+}
+(async()=>{try{const r=await fetch('data/market.json',{cache:'no-store'});if(!r.ok)return;mkApply(await r.json())}catch(e){}})();
 }
 </script>
 </body>
