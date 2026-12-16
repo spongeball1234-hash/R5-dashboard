@@ -7,7 +7,7 @@ on:
   workflow_dispatch: {}
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   run:
@@ -36,11 +36,10 @@ jobs:
         working-directory: strategy-v2
         continue-on-error: true
         run: python v2_vwap_intraday.py | tee log_intraday.txt
-      - uses: actions/upload-artifact@v4
-        with:
-          name: strategy-v2-results
-          path: |
-            strategy-v2/results*
-            strategy-v2/log_*.txt
-            strategy-v2/data/*.csv
-          retention-days: 7
+      - name: 결과를 이 임시 브랜치에 저장
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f strategy-v2/results_* strategy-v2/log_*.txt
+          git commit -m "결과: 전략 v2 백테스트" || true
+          git push origin HEAD:strategy-v2-test
