@@ -285,7 +285,7 @@ def fred_all(ids):
     """FRED CSV를 한 번에 받아요. 느리면 한 번 더 기다려요"""
     import requests, io
     last = None
-    for wait in (60, 90):
+    for wait in (40,):   # 깃허브 서버에서는 FRED가 자주 멈춰서 한 번만 기다려요
         try:
             t = requests.get(f'https://fred.stlouisfed.org/graph/fredgraph.csv?id={",".join(ids)}&cosd=2017-01-01',
                              headers=UA, timeout=wait).text
@@ -374,24 +374,6 @@ def next_release(rid):
     fut = sorted(d for d in found if today <= d <= today + dt.timedelta(days=75))
     return fut[0] if fut else None
 
-def bls_schedule():
-    """BLS 발표 일정(iCal)에서 다음 CPI 발표일. 못 받으면 None"""
-    import requests, re
-    try:
-        t = requests.get('https://www.bls.gov/schedule/news_release/bls.ics', timeout=25,
-                         headers={'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36',
-                                  'Accept': 'text/calendar,text/plain,*/*'}).text
-    except Exception as e:
-        print('BLS 일정 못 받음:', e, file=sys.stderr); return None
-    today = dt.date.today(); out = []
-    for ev in t.split('BEGIN:VEVENT')[1:]:
-        m = re.search(r'SUMMARY[^:]*:(.*)', ev); d = re.search(r'DTSTART[^:]*:(\d{8})', ev)
-        if m and d and 'Consumer Price Index' in m.group(1):
-            x = dt.datetime.strptime(d.group(1), '%Y%m%d').date()
-            if x >= today: out.append(x)
-    print('BLS 일정:', 'CPI 다음', min(out) if out else None, '(받은 글자', len(t), ')', file=sys.stderr)
-    return min(out) if out else None
-
 def ff_forecasts():
     """이번 주(와 다음 주) 경제 일정에 물가 발표가 있으면 시장 예상치"""
     import requests
@@ -436,7 +418,6 @@ def inflation():
         else: tr = 'flat'
         if rid not in rel:
             rel[rid] = next_release(rid)
-            if rel[rid] is None and rid == 10: rel[rid] = bls_schedule()
         nx = rel[rid]
         row = dict(k=k, name=name, month=last.strftime('%Y-%m'), yoy=round(float(y.iloc[-1]), 2), prev=round(float(prev), 2),
                    prev_month=y.index[-2].strftime('%Y-%m'), mom=None if math.isnan(mom.get(last, float('nan'))) else round(float(mom[last]), 2),

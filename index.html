@@ -2261,7 +2261,9 @@ function infRender(){
     e('span','v',r.yoy.toFixed(1)+'%',rt);
     const gap=r.yoy-2;
     let p=`${mo(r.month)} 기준 1년 전보다 ${r.yoy.toFixed(1)}% 올랐어요.`;
-    if(r.prev!=null){const pm=r.prev_month?mo(r.prev_month):'전달';p+=` ${pm}(${r.prev.toFixed(1)}%)${r.yoy<r.prev-0.05?'보다 낮아졌고':r.yoy>r.prev+0.05?'보다 높아졌고':'과 비슷하고'},`}
+    if(r.prev!=null){const pm=r.prev_month?mo(r.prev_month):'전달';p+=` ${pm}(${r.prev.toFixed(1)}%)${r.yoy<r.prev-0.05?'보다 낮아졌고':r.yoy>r.prev+0.05?'보다 높아졌고':'과 비슷하고'},`;
+      if(r.prev_month){const a=parseD(r.prev_month+'-01'),b=parseD(r.month+'-01'),k=(b.getFullYear()-a.getFullYear())*12+b.getMonth()-a.getMonth();
+        if(k===2)p=`${mo(r.month)} 기준 1년 전보다 ${r.yoy.toFixed(1)}% 올랐어요. ${(b.getMonth()+11)%12+1}월은 비교할 작년 자료가 없어 건너뛰었어요.`+p.slice(p.indexOf('요.')+2)}}
     if(r.m3!=null)p+=` 최근 3달 속도로는 연 ${r.m3.toFixed(1)}%예요.`;else p=p.replace(/,$/,'요.');
     p+=r.trend==='cool'?' 물가가 식는 쪽이에요.':r.trend==='heat'?' 물가가 다시 오르는 쪽이에요.':' 큰 방향 없이 제자리예요.';
     e('p',null,p,li);
@@ -2269,7 +2271,7 @@ function infRender(){
     sub.push(gap>0.05?`목표 2%보다 ${gap.toFixed(1)}%p 높아요`:'목표 2% 근처예요');
     e('small',null,sub.join(' · '),li);
     if(r.fc.length)e('small',null,'시장 예상: '+r.fc.map(f=>`${f.what} ${f.v}${f.prev?` (이전 ${f.prev})`:''}`).join(', '),li);
-    e('small',null,r.next?`다음 발표 ${nd(r.next)}(한국 시간)`:'다음 발표일은 못 찾았어요',li);
+    e('small',null,r.next?`다음 발표 ${nd(r.next)}(한국 시간)`:'다음 발표일은 발표 주가 되면 시장 예상과 함께 보여요',li);
   });
   const g=k=>L.find(r=>r.k===k),core=[g('cpce'),g('ccpi')].filter(Boolean),tr=core.map(r=>r.trend);
   const base=core[0]||L[0];
@@ -2277,7 +2279,8 @@ function infRender(){
     tr.length&&tr.every(t=>t==='heat')?'근원 물가가 다시 오르는 중이에요. 금리 인하가 늦어질 수 있어 나스닥엔 부담이에요.':
     tr.includes('heat')&&tr.includes('cool')?'물가 지표 흐름이 엇갈려요. 다음 발표를 같이 봐야 해요.':
     `물가는 큰 방향 없이 제자리예요. ${base.name}가 목표 2%보다 ${Math.max(0,base.yoy-2).toFixed(1)}%p 높아요.`;
-  $('ifd').textContent=`${mo(base.month)} 발표분`;
+  const cm=(g('ccpi')||g('cpi')),pm=(g('cpce')||g('pce'));
+  $('ifd').textContent=[cm&&`CPI ${mo(cm.month)}`,pm&&`PCE ${mo(pm.month)}`].filter(Boolean).join(' · ')+' 자료';
 }
 const lastv=a=>{for(let i=a.length-1;i>=0;i--)if(a[i]!=null)return a[i];return null},agov=(a,k)=>{const i=a.length-1-k;return i>=0?a[i]:null};
 const sv=(tag,at,p)=>{const x=document.createElementNS(NS,tag);for(const k in at)x.setAttribute(k,at[k]);if(p)p.appendChild(x);return x};
