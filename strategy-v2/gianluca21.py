@@ -119,7 +119,7 @@ class Prep:
             self.val[k], self.vah[k] = grid[a], grid[z + 1]
 
 
-def run(P, cost_bp, m_bp=1.0, R=2.0, skip_extreme=False, wl_rule=True, touch_w=2, sides=("L", "S"), score_size=True, cap=10.0):
+def run(P, cost_bp, m_bp=1.0, R=2.0, skip_extreme=False, wl_rule=True, touch_w=2, struct_cap=True, sides=("L", "S"), score_size=True, cap=10.0):
     tr = []
     last_res = None
     streak = 0
@@ -167,7 +167,7 @@ def run(P, cost_bp, m_bp=1.0, R=2.0, skip_extreme=False, wl_rule=True, touch_w=2
             if risk <= 0:
                 break
             tgt = ep + sg * R * risk
-            if sg * (shi - ep) > 0 and sg * (shi - tgt) < 0:
+            if struct_cap and sg * (shi - ep) > 0 and sg * (shi - tgt) < 0:
                 tgt = shi
             x, xp, why = None, None, None
             for u in range(i + 1, e):
@@ -260,13 +260,13 @@ def rand_p95(P, tr, split, n=300, seed=7):
     return float(np.nanpercentile(out, 95))
 
 
-GRID = [dict(m_bp=m, R=R, skip_extreme=x, wl_rule=w, touch_w=tw)
-        for m in (0.5, 1.0, 2.0) for R in (1.5, 2.0, 3.0) for x in (False, True) for w in (True, False) for tw in (1, 2, 3)]
+GRID = [dict(m_bp=m, R=R, skip_extreme=x, wl_rule=w, touch_w=tw, struct_cap=sc)
+        for m in (0.5, 1.0, 2.0) for R in (1.5, 2.0, 3.0) for x in (False, True) for w in (True, False) for tw in (1, 2, 3) for sc in (True, False)]
 
 
 def pname(p):
     return (f"돌파폭 {p['m_bp']}bp, 목표 {p['R']}R, 극단 변동성 {'제외' if p['skip_extreme'] else '포함'}, "
-            f"패배 뒤 {'건너뜀' if p['wl_rule'] else '그대로'}, 닿은 뒤 {p['touch_w']}봉 안")
+            f"패배 뒤 {'건너뜀' if p['wl_rule'] else '그대로'}, 닿은 뒤 {p['touch_w']}봉 안, 구조 고점 정리 {'함' if p['struct_cap'] else '안 함'}")
 
 
 def main():
@@ -305,6 +305,9 @@ def main():
     print(f"NQ 1시간봉 설정 {len(A)}개: 뒤 절반 평균R 중앙값 {A['뒤평균R'].median():.2f}, 승률 중앙값 {A['뒤승률'].median():.0%}, 매매 중앙값 {A['뒤매매'].median():.0f}번, "
           f"뒤 CAGR 중앙값 {A['뒤CAGR'].median():.1%} (최고 {A['뒤CAGR'].max():.1%}), MDD 중앙값 {A['뒤MDD'].median():.1%}, QQQ 둘 다 넘음 {int(A['QQQ둘다'].sum())}개")
     print(f"  앞 절반 평균R 중앙값 {A['앞평균R'].median():.2f}, 승률 {A['앞승률'].median():.0%}, 매매 {A['앞매매'].median():.0f}번")
+    A["구조정리"] = [g["struct_cap"] for g in GRID]
+    print("  구조 고점 정리 여부별 평균R 중앙값(앞/뒤):", A.groupby("구조정리")[["앞평균R", "뒤평균R"]].median().round(2).to_dict("index"))
+    print(f"  평균R이 0보다 큰 설정: 앞 {int((A['앞평균R'] > 0).sum())}개, 뒤 {int((A['뒤평균R'] > 0).sum())}개, 뒤 +0.2R 이상 {int((A['뒤평균R'] >= 0.2).sum())}개 / {len(A)}")
     s_ = A[A["앞매매"] >= 20]
     if not len(s_):
         print("앞 절반 매매 20번 넘는 설정 없음")
@@ -333,6 +336,7 @@ def main():
         T["변동성"] = pd.cut(T["ATR백분위"], [-1, 25, 50, 75, 101], labels=["낮음", "중간", "높음", "극단"])
         print("  변동성별 평균R:", T.groupby("변동성", observed=True)["R"].agg(["count", "mean"]).round(2).to_dict("index"))
         print("  점수별 평균R:", T.groupby("점수")["R"].agg(["count", "mean"]).round(2).to_dict("index"))
+        print("  청산 이유별:", T.groupby("청산")["R"].agg(["count", "mean"]).round(2).to_dict("index"))
         print("  방향별 평균R:", T.groupby("방향")["R"].agg(["count", "mean"]).round(2).to_dict("index"))
         T["새상태"] = T["상태나이"] < 30
         print("  새 상태(30봉 미만) 평균R:", T.groupby("새상태")["R"].agg(["count", "mean"]).round(2).to_dict("index"))
@@ -371,7 +375,7 @@ def main():
             s15, r15, h15 = st(equity(Px, tr15)), rs(tr15), st(hold(Px))
             tt = np.array([z[0] for z in tot])
             print(f"  {t} 15분봉 60일 고른 설정: 수익 {s15['tot']:.1%} MDD {s15['mdd']:.1%}, 매매 {r15['n']} 승률 {r15['win']:.0%} 평균 {r15['avgR']:.2f}R "
-                  f"(보유 {h15['tot']:.1%}/{h15['mdd']:.1%}); 108개 수익 중앙값 {np.nanmedian(tt):.1%}, 보유보다 나은 것 {int((tt > h15['tot']).sum())}개")
+                  f"(보유 {h15['tot']:.1%}/{h15['mdd']:.1%}); 전체 수익 중앙값 {np.nanmedian(tt):.1%}, 보유보다 나은 것 {int((tt > h15['tot']).sum())}개")
     pd.DataFrame({"전략": eq.groupby(eq.index.date).last(), "QQQ": hold(qq).groupby(qq.idx.date).last()}).to_csv(f"{OUT}/curve_nq60.csv")
     print(">>> 네 기준 다 통과" if npass == 4 else ">>> 네 기준 다 통과하지 못함")
 
