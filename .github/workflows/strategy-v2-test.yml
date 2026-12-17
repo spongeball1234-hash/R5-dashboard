@@ -19,10 +19,14 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install yfinance pandas numpy matplotlib lxml
-      - name: 피어 스나이퍼 검증
+      - name: 켈로그 세 구간
         working-directory: strategy-v2
         continue-on-error: true
-        run: python fear18.py 2>&1 | tee log_fear18.txt
+        run: python kellogg19.py 2>&1 | tee log_kellogg19.txt
+      - name: Omar 얕은 눌림
+        working-directory: strategy-v2
+        continue-on-error: true
+        run: python omar20.py 2>&1 | tee log_omar20.txt
       - name: 결과를 이 임시 브랜치에 저장
         run: |
           git config user.name "github-actions[bot]"
