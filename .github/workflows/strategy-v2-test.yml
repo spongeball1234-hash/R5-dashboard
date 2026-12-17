@@ -19,10 +19,10 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install yfinance pandas numpy matplotlib lxml
-      - name: 추세선 다시 사는 규칙
+      - name: 피어 스나이퍼 검증
         working-directory: strategy-v2
         continue-on-error: true
-        run: python trend17.py 2>&1 | tee log_trend17.txt
+        run: python fear18.py 2>&1 | tee log_fear18.txt
       - name: 결과를 이 임시 브랜치에 저장
         run: |
           git config user.name "github-actions[bot]"
