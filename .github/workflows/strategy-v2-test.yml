@@ -22,7 +22,7 @@ jobs:
       - name: SOXL SWING v4
         working-directory: strategy-v2
         continue-on-error: true
-        run: python notop23.py 2>&1 | tee log_notop23.txt
+        run: python ma200_24.py 2>&1 | tee log_ma200_24.txt
       - name: 결과를 이 임시 브랜치에 저장
         run: |
           git config user.name "github-actions[bot]"
