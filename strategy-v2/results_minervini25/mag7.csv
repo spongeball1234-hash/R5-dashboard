@@ -1,0 +1,8 @@
+종목,티커,종가,조건1,조건2,조건3,조건4,조건5,조건6,조건7,상대강도,조건8,통과수
+애플,AAPL,328.73,True,True,True,True,False,True,True,68,False,6
+메타,META,,True,True,False,True,True,False,True,43,False,5
+아마존,AMZN,259.43,True,True,True,True,True,True,True,65,False,7
+마이크로소프트,MSFT,439.2,False,True,True,True,False,False,True,25,False,4
+테슬라,TSLA,376.03,False,False,False,True,False,False,True,12,False,2
+구글,GOOGL,279.92,False,True,False,False,False,False,False,23,False,1
+엔비디아,NVDA,137.77,False,True,False,False,False,False,False,12,False,1
