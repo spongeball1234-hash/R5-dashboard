@@ -19,10 +19,10 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install yfinance pandas numpy matplotlib lxml
-      - name: 지안루카 가치구간
+      - name: SOXL SWING v4
         working-directory: strategy-v2
         continue-on-error: true
-        run: python gianluca21.py 2>&1 | tee log_gianluca21.txt
+        run: python soxlswing22.py 2>&1 | tee log_soxlswing22.txt
       - name: 결과를 이 임시 브랜치에 저장
         run: |
           git config user.name "github-actions[bot]"
