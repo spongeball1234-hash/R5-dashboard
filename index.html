@@ -2505,9 +2505,18 @@ function route(){
 window.addEventListener('hashchange',route);
 route();
 // ---------- market.json (daily run) ----------
-function mkApply(M){
+let MK0=null,LVMADE='';
+function mkT(m){m=/^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})$/.exec(String(m||''));if(!m)return null;const k=new Date(Date.UTC(+m[1],m[2]-1,+m[3],+m[4],+m[5])+9*3600e3);return{d:`${k.getUTCMonth()+1}월 ${k.getUTCDate()}일`,t:`${k.getUTCHours()}시 ${k.getUTCMinutes()}분`}}
+function mkApply(M,lv){
   const kd=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s||''));return m?`${+m[2]}월 ${+m[3]}일`:''};
-  if(!M||M.kind!=='r5-market'||!/^\d{4}-\d{2}-\d{2}$/.test(String(M.asof||'')))return false;
+  if(!M||M.kind!==(lv?'r5-live':'r5-market')||!/^\d{4}-\d{2}-\d{2}$/.test(String(M.asof||'')))return false;
+  const LT=lv?mkT(M.made):null;if(lv&&!LT)return false;const lt=LT?`${LT.d} ${LT.t}`:'';
+  if(lv&&MK0){if(String(M.asof)<String(MK0.asof))return false;
+    const od=(a,n)=>{const r=(a||[]).find(x=>x[0]===n);return r?String(r[4]||''):''};
+    if(Array.isArray(M.ix))M={...M,ix:M.ix.filter(r=>String(r[4]||'')>=od(MK0.ix,r[0]))};
+    if(Array.isArray(M.tl))M={...M,tl:M.tl.filter(r=>String(r[4]||'')>=od(MK0.tl,r[0]))};
+    if(M.vol&&MK0.vol&&String(M.vol.date||'')<String(MK0.vol.date||''))M={...M,vol:null}}
+  if(!lv)MK0=M;
   const N=v=>v!=null&&isFinite(+v),d0=kd(M.asof),mk=(()=>{const m=/^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})$/.exec(String(M.made||''));if(!m)return d0;const k=new Date(Date.UTC(+m[1],m[2]-1,+m[3],+m[4],+m[5])+9*3600e3);return `${k.getUTCMonth()+1}월 ${k.getUTCDate()}일`})(),pc=v=>(v>=0?'▲ ':'▼ ')+Math.abs(+v).toFixed(2)+'%';
   const fmt=(v,dg=2)=>(+v).toLocaleString('en-US',{minimumFractionDigits:dg,maximumFractionDigits:dg});
   const set=(id,t)=>{const e=$(id);if(e)e.textContent=t};
@@ -2521,11 +2530,11 @@ function mkApply(M){
     if(N(V.vxn))set('vxn',(+V.vxn).toFixed(1));
     if(N(V.ratio)){const ok=V.ratio<=1;$('vxr').innerHTML=`${(+V.ratio).toFixed(2)} <span class="chip2 ${ok?'ok':'bad'}">${ok?'정상':'주의'}</span>`}
     if(N(V.dd)){const e=$('spdd');e.textContent=(V.dd<0?'−':'')+Math.abs(V.dd).toFixed(1)+'%';e.className='num '+(V.dd<0?'dn':'')}
-    set('vxasof',`VIX·VXN·3개월 VIX는 ${kd(V.date||M.asof)} 종가예요. 비율이 1을 넘으면 단기 불안이 커졌다는 신호예요.`)}
+    set('vxasof',lv?`VIX·VXN·3개월 VIX는 ${lt}에 받은 값이에요(미국 장중이면 장중 값, 아니면 ${kd(V.date||M.asof)} 종가). 비율이 1을 넘으면 단기 불안이 커졌다는 신호예요.`:`VIX·VXN·3개월 VIX는 ${kd(V.date||M.asof)} 종가예요. 비율이 1을 넘으면 단기 불안이 커졌다는 신호예요.`)}
   // fear & greed
   const F=M.fg;
   if(F&&N(F.score)){did++;FG={score:+F.score,prev:N(F.prev)?+F.prev:null,week:N(F.week)?+F.week:null,month:N(F.month)?+F.month:null,year:N(F.year)?+F.year:null,
-    asOf:(kd(F.date)||d0)+' 미국 장',note:'매일 아침 CNN에서 자동으로 받아 온 값이에요.',src:[]};fgRender()}
+    asOf:(kd(F.date)||d0)+' 미국 장',note:lv?`15분마다 CNN에서 자동으로 받아 와요(마지막 ${lt}).`:'매일 아침 CNN에서 자동으로 받아 온 값이에요.',src:[]};fgRender()}
   // indices
   if(Array.isArray(M.fut)&&M.fut.length){did++;
     $('ixf').innerHTML=M.fut.filter(r=>N(r[1])&&N(r[2])).map(r=>ixRow([r[0],fmt(r[1]),+r[2]])).join('');
@@ -2539,7 +2548,7 @@ function mkApply(M){
       i.setAttribute('style',`${p>=0?'left:50%':'right:50%'};width:${w}%;background:var(--${cl})`);
       const pe=li.querySelector('.p');pe.className='p num '+cl;pe.textContent=pc(p)});
     const kr=M.ix.find(r=>r[0]==='코스피'),krt=kr&&kr[4]>M.asof?`한국은 ${kd(kr[4])} 장중 값`:'한국은 마지막 종가';
-    set('ixnote',`선물은 전날 정산가와 비교한 등락이에요. 미국 현물은 ${d0} 종가, ${krt}이에요. QQQ, SPY, SOXX를 누르면 지지·저항 차트가 열려요.`)}
+    set('ixnote',lv?`선물은 전날 정산가와 비교한 등락이에요. 현물은 ${lt}에 받은 값으로, 장중이면 장중 값, 장이 닫혀 있으면 마지막 종가예요. QQQ, SPY, SOXX를 누르면 지지·저항 차트가 열려요.`:`선물은 전날 정산가와 비교한 등락이에요. 미국 현물은 ${d0} 종가, ${krt}이에요. QQQ, SPY, SOXX를 누르면 지지·저항 차트가 열려요.`)}
   // rates, fx, commodities
   if(Array.isArray(M.tl)&&M.tl.length){did++;
     const T=M.tl.filter(r=>N(r[1])&&N(r[2])).map(([n,v,c,k])=>{
@@ -2582,11 +2591,19 @@ function mkApply(M){
     const mv=a<0.3?'미국 증시는 거의 그대로였고':p>0?`미국 증시가 ${a>=1?'1% 넘게':a.toFixed(1)+'%'} 올랐고`:`미국 증시가 ${a>=1?'1% 넘게':a.toFixed(1)+'%'} 내렸고`;
     const vl=V.v<15?'안정':V.v<20?'보통':V.v<30?'경계':'공포';
     set('mkfind',`${mv}, VIX는 ${vl}`+(F&&N(F.score)?`, 공포탐욕지수는 ${fgz(+F.score)[2]}예요`:'예요'))}
-  set('mknote',`숫자는 매일 아침 7시 30분 자동 실행 결과예요(${d0} 미국 종가). 이번 주 일정, 뉴스, 실적 일정도 같이 바뀌어요.`);
+  if(lv){LVMADE=String(M.made);set('mknote',`시장 위험, 지수, 금리·환율·원자재는 15분마다 새로 받아요(마지막 ${lt}). 옵션, 이번 주 일정, 뉴스, 실적 일정은 매일 아침 7시 30분에 바뀌어요.`);
+    TABS.market[1]=`${lt} 업데이트`;if(!location.hash||location.hash==='#market')$('asof').textContent=TABS.market[1]}
+  else set('mknote',`숫자는 매일 아침 7시 30분 자동 실행 결과예요(${d0} 미국 종가). 이번 주 일정, 뉴스, 실적 일정도 같이 바뀌어요.`);
   return true;
 }
 function watchNote(){if(PXWL&&$('mvsmp').hidden&&$('easmp').hidden){TABS.watch[2]='실제 값';$('watchnote').textContent='이 탭의 숫자는 모두 매일 아침 자동으로 받은 실제 값이에요';if(location.hash==='#watch')$('src').textContent='실제 값'}}
-(async()=>{try{const r=await dget('data/market.json');if(!r.ok)return;mkApply(await r.json());watchNote()}catch(e){}})();
+// 첫 화면 숫자: 15분마다 따로 만드는 live.json (live 브랜치). 페이지가 열려 있으면 5분마다 새 파일이 있는지 봐요.
+const LIVEURL='https://raw.githubusercontent.com/spongeball1234-hash/R5-dashboard/live/live.json';
+async function liveTick(){try{const r=await fetch(LIVEURL+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const L=await r.json();
+  if(L&&String(L.made||'')!==LVMADE)mkApply(L,true)}catch(e){}}
+(async()=>{try{const r=await dget('data/market.json');if(r.ok){mkApply(await r.json());watchNote()}}catch(e){}
+  await liveTick();setInterval(()=>{if(!document.hidden)liveTick()},5*60e3);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)liveTick()})})();
 (async()=>{try{const r=await dget('data/prices.json');if(!r.ok)return;const P=await r.json();
  if(P&&P.px&&typeof P.px==='object'){PX=P.px;$('wtk').placeholder='예: TQQQ, 005930, 삼성전자';if(!WSOK){$('wfetch').textContent='오늘 주가';if(/불러올 수 없어요/.test($('wmsg').textContent))$('wmsg').textContent=''}}
  if(P&&P.wl&&Array.isArray(P.wl.QQQ)&&P.wl.QQQ.length>=2){PXWL=P.wl;renderWL();const el=$('wlasof');el.hidden=false;el.textContent=`${krD(P.wl.QQQ[P.wl.QQQ.length-1][0])} 미국 종가예요. 매일 아침 자동으로 바뀌어요.`;watchNote()}
