@@ -1,25 +1,30 @@
 # 대시보드 첫 화면(시장 위험, 지수 선물·현물, 금리·환율·원자재) 숫자를 15분마다 다시 받아요.
+# 깃허브 예약은 15분을 못 지켜서(12/20 밤 약 4시간 간격), 실행 하나가 5시간 40분 동안 돌면서
+# 15분마다(매시 2·17·32·47분) 값을 받고, 끝날 때 다음 실행을 스스로 시작해요.
 # 결과는 main 이 아니라 live 브랜치의 live.json 한 파일에 덮어써요(커밋 하나만 유지).
 # 그래서 main 기록이 늘지 않고 Pages 다시 배포도 일어나지 않아요. 페이지는 이 파일을 직접 읽어요.
-# 깃허브 예약 실행은 붐비면 늦거나 빠질 수 있어요. 값이 그대로면(주말 등) 저장하지 않아요.
+# 주말(금 22:30 UTC ~ 일 22:00 UTC)에는 시장이 닫혀 있어서 멈추고, 아래 예약이 다시 깨워요.
+# 예약은 이어 달리기가 끊겼을 때 다시 시작하는 예비 장치예요(늦게 올 수 있어요).
 name: live-r5
 
 on:
   schedule:
-    - cron: "7,22,37,52 * * * 0-5"
+    - cron: "7 * * * 1-5"
+    - cron: "7,37 22,23 * * 0"
   workflow_dispatch: {}
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: live-r5
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 355
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -27,25 +32,48 @@ jobs:
           python-version: "3.12"
           cache: pip
       - run: pip install -r requirements.txt
-      - name: 첫 화면 숫자 (live.json)
-        run: python scripts/r5_live.py --out out/live.json
-      - name: live 브랜치에 저장
+      - name: 15분마다 첫 화면 숫자 받기 (live.json)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          open_now() {  # 시장이 열려 있는 시간(UTC): 일 22:00 ~ 금 22:30
+            d=$(date -u +%u); t=$(date -u +%H%M)
+            case $d in
+              6) return 1 ;;
+              7) [ "$t" -ge 2200 ] ;;
+              5) [ "$t" -lt 2230 ] ;;
+              *) return 0 ;;
+            esac
+          }
           git fetch -q --depth 1 origin live 2>/dev/null && git show origin/live:live.json > old.json 2>/dev/null || echo '{}' > old.json
-          same=$(python - <<'PY'
+          mkdir -p out
+          save() {
+            same=$(python - <<'PY'
           import json
           a = json.load(open('old.json')); b = json.load(open('out/live.json'))
           a.pop('made', None); b.pop('made', None)
           print('1' if a == b else '0')
           PY
-          )
-          if [ "$same" = "1" ]; then echo "값이 그대로라 저장하지 않아요"; exit 0; fi
-          cd out
-          git init -q -b live
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add live.json
-          git commit -qm "live: $(date -u '+%Y-%m-%d %H:%M') UTC"
-          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" live
+            )
+            if [ "$same" = "1" ]; then echo "$(date -u +%H:%M) 값이 그대로라 저장 안 함"; return 0; fi
+            rm -rf out/.git
+            ( cd out && git init -q -b live &&
+              git config user.name "github-actions[bot]" &&
+              git config user.email "41898282+github-actions[bot]@users.noreply.github.com" &&
+              git add live.json && git commit -qm "live: $(date -u '+%Y-%m-%d %H:%M') UTC" &&
+              git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" live ) &&
+              cp out/live.json old.json && echo "$(date -u +%H:%M) 저장함"
+          }
+          end=$(( $(date +%s) + 340*60 ))
+          stop=""
+          while :; do
+            if ! open_now; then echo "시장이 닫혀 있어서 멈춰요"; stop=1; break; fi
+            if timeout 300 python scripts/r5_live.py --out out/live.json; then save || echo "저장 실패"; else echo "받기 실패"; fi
+            now=$(date +%s)
+            next=$(( (now / 900 + 1) * 900 + 120 ))
+            if [ "$next" -ge "$end" ]; then break; fi
+            sleep $(( next - $(date +%s) ))
+          done
+          if [ -z "$stop" ]; then
+            gh api -X POST "repos/${GITHUB_REPOSITORY}/actions/workflows/live.yml/dispatches" -f ref=main && echo "다음 실행 시작함"
+          fi

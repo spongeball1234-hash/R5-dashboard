@@ -18,7 +18,7 @@
 ## 바꾸고 싶을 때
 
 - 실행 시각: `.github/workflows/daily.yml` 의 `cron` 줄 (UTC 기준)
-- 첫 화면 숫자(시장 위험, 지수, 금리·환율·원자재)는 `.github/workflows/live.yml` 이 15분마다 `scripts/r5_live.py` 로 다시 받아 `live` 브랜치의 `live.json` 에 덮어써요. 페이지는 열려 있는 동안 5분마다 이 파일을 다시 읽어요.
+- 첫 화면 숫자(시장 위험, 지수, 금리·환율·원자재)는 `.github/workflows/live.yml` 이 15분마다 `scripts/r5_live.py` 로 다시 받아 `live` 브랜치의 `live.json` 에 덮어써요. 깃허브 예약이 15분을 못 지켜서, 실행 하나가 5시간 40분 동안 15분마다 받고 끝나면 다음 실행을 스스로 시작해요(주말엔 멈춤). 페이지는 열려 있는 동안 5분마다 이 파일을 다시 읽어요.
 - 검색 조건: `scripts/r5_screener.py` 맨 위 `P` 숫자들
 
 ## 종가표와 전문가 분석 파일
