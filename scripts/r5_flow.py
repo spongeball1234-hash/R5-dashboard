@@ -2,7 +2,7 @@
 """R5 대시보드 '흐름' 탭 계산기
 1) 매크로: 나스닥 100과 미 10년물 금리·달러 지수·금·유가를 겹쳐 볼 주봉 자료,
    지금(최근 4주)과 비슷했던 과거에 나스닥 100이 1·4·12주 뒤 어땠는지 기록, 상관관계.
-2) 섹터: S&P 500 11개 섹터 ETF의 오늘·1주·1달 수익률, S&P 500 대비 강도, 순환 위치,
+2) 섹터: S&P 500 11개 섹터 ETF와 세부 업종 ETF 32개의 오늘·1주·1달 수익률, S&P 500 대비 강도, 순환 위치,
    섹터별 1년 차트(50·200일선, 52주 신고가 날, 52주·사상 최고가와의 거리). 종가는 배당을 반영한 값이에요.
 3) 시장 폭: 나스닥 100 종목 중 200일선·50일선 위 비율, 52주 신고가·신저가 수.
 4) 물가: CPI·근원 CPI·PCE·근원 PCE의 전년 대비 상승률, 최근 7달 흐름, 쉬운 한 줄 풀이, 다음 발표일(FRED).
@@ -33,6 +33,17 @@ SECTORS = [('XLK', '기술'), ('XLC', '통신서비스'), ('XLY', '경기소비�
            ('XLI', '산업재'), ('XLV', '헬스케어'), ('XLP', '필수소비재'), ('XLE', '에너지'),
            ('XLB', '소재'), ('XLU', '유틸리티'), ('XLRE', '부동산')]
 BENCH = 'SPY'
+# 세부 업종: (ETF, 이름, 속한 섹터). 섹터 하나에 딱 맞지 않는 것은 'TH'(테마)
+SUBS = [('SOXX', '반도체', 'XLK'), ('SMH', '반도체', 'XLK'), ('IGV', '소프트웨어', 'XLK'), ('CIBR', '사이버보안', 'XLK'),
+        ('FDN', '인터넷', 'XLC'), ('IYZ', '통신사', 'XLC'),
+        ('XRT', '소매', 'XLY'), ('ITB', '주택건설', 'XLY'), ('XHB', '주택건설', 'XLY'),
+        ('KRE', '지역은행', 'XLF'), ('KBE', '은행', 'XLF'), ('KIE', '보험', 'XLF'),
+        ('ITA', '항공·방산', 'XLI'), ('IYT', '운송', 'XLI'), ('JETS', '항공사', 'XLI'), ('PAVE', '인프라', 'XLI'),
+        ('XBI', '바이오', 'XLV'), ('IBB', '바이오', 'XLV'), ('IHI', '의료기기', 'XLV'), ('IHF', '의료서비스', 'XLV'),
+        ('PPH', '제약', 'XLV'),
+        ('XOP', '석유·가스 개발', 'XLE'), ('OIH', '유전 서비스', 'XLE'), ('AMLP', '송유관', 'XLE'),
+        ('GDX', '금광', 'XLB'), ('SIL', '은광', 'XLB'), ('COPX', '구리', 'XLB'), ('XME', '금속·광산', 'XLB'),
+        ('URA', '우라늄', 'TH'), ('NLR', '원전', 'TH'), ('GRID', '전력망', 'TH'), ('TAN', '태양광', 'TH')]
 
 def load(tickers, period):
     import yfinance as yf
@@ -146,8 +157,27 @@ def sector(data):
         row.update(chart(data[t], b.index[-P['chart_days']:]))
         rows.append(row)
     n = P['chart_days']
-    return dict(bench=dict(t=BENCH, d1=r(ret(b, 1)), w1=r(ret(b, 5)), m1=r(ret(b, 21))),
+    return dict(subs=industries(data, b), bench=dict(t=BENCH, d1=r(ret(b, 1)), w1=r(ret(b, 5)), m1=r(ret(b, 21))),
                 dates=[d.strftime('%Y-%m-%d') for d in b.index[-n:]], rows=rows)
+
+def industries(data, b):
+    """세부 업종 ETF: 섹터와 같은 수익률·강도·차트 자료. 못 받은 종목은 빼고,
+    S&P 500보다 하루라도 늦은 종목은 수익률을 비워 둬요(다른 날 숫자가 섞이지 않게)."""
+    rows = []
+    for t, name, parent in SUBS:
+        if t not in data: continue
+        try:
+            s = data[t].reindex(b.index).ffill()
+            ok = data[t].index[-1] >= b.index[-1]
+            row = dict(t=t, name=name, p=parent, d1=r(ret(s, 1)) if ok else None, w1=r(ret(s, 5)) if ok else None,
+                       m1=r(ret(s, 21)) if ok else None, rel=r(ret(s, 21) - ret(b, 21)) if ok else None)
+            row.update(chart(data[t], b.index[-P['chart_days']:]))
+            rows.append(row)
+        except Exception as e:
+            print('세부 업종', t, '건너뜀:', e, file=sys.stderr)
+    late = [x['t'] for x in rows if x['d1'] is None]
+    print(f"세부 업종 {len(rows)}/{len(SUBS)}개, {b.index[-1]:%Y-%m-%d} 종가, 늦은 종목 {late}", flush=True)
+    return rows
 
 def chart(raw, days):
     """섹터 한 개의 차트 자료: 최근 1년 종가, 50·200일선, 52주 신고가 표시, 고점과의 거리."""
@@ -476,7 +506,7 @@ def main():
     ap.add_argument('--out', default='flow.json')
     a = ap.parse_args()
     mdata = load([t for _, t, _ in MACRO], 'max')
-    sdata = load([t for t, _ in SECTORS] + [BENCH], 'max')  # 사상 최고가를 보려고 전체 기간
+    sdata = load([t for t, _ in SECTORS] + [t for t, _, _ in SUBS] + [BENCH], 'max')  # 사상 최고가를 보려고 전체 기간
     if '^NDX' not in mdata or BENCH not in sdata:
         print('시세를 못 받아왔어요. 인터넷 연결을 확인해 주세요.', file=sys.stderr); sys.exit(1)
     members = ndx_members()
