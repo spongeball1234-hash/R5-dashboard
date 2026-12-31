@@ -67,15 +67,31 @@ def last2(s):
     return float(s.iloc[-1]), float(s.iloc[-2]), s.index[-1].strftime('%Y-%m-%d')
 
 def live(t):
-    """선물처럼 밤에도 거래되는 것: 지금 값과 전날 정산가"""
+    """선물처럼 밤에도 거래되는 것: 지금 값과 전날 정산가
+    2026-12 말부터 야후가 선물의 previousClose 와 짧은 기간 봉을 안 줘서,
+    한 달 일봉의 마지막 두 개(오늘 세션, 전날 정산)를 함께 써요."""
     import yfinance as yf
+    tk = yf.Ticker(t)
+    lp = pc = None
     try:
-        fi = yf.Ticker(t).fast_info
-        lp, pc = float(fi['lastPrice']), float(fi['previousClose'])
-        if lp > 0 and pc > 0:
-            return lp, pc
+        fi = tk.fast_info
+        lp = float(fi['lastPrice'])
+        v = fi['previousClose']
+        pc = float(v) if v is not None else None
     except Exception as e:
         log('fast_info fail', t, e)
+    if not (pc and pc > 0) or not (lp and lp > 0):
+        try:
+            s = tk.history(period='1mo', interval='1d')['Close'].dropna()
+            if len(s) >= 2:
+                if not (lp and lp > 0):
+                    lp = float(s.iloc[-1])
+                pc = float(s.iloc[-2])
+        except Exception as e:
+            log('history fail', t, e)
+    if lp and pc and lp > 0 and pc > 0 and abs(lp / pc - 1) < 0.2:
+        return lp, pc
+    log('live fail', t, lp, pc)
     return None
 
 # ---------- 공포탐욕 ----------

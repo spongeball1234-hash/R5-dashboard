@@ -1192,7 +1192,7 @@ const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const mx=3;
 const ixRow=([n,v,p])=>{const w=Math.min(Math.abs(p),mx)/mx*50;const cl=p>=0?'up':'dn';
  return `<li><div><div class="n">${esc(n)}</div><div class="v num">${esc(v)}</div></div><div class="bar"><i style="${p>=0?'left:50%':'right:50%'};width:${w}%;background:var(--${cl})"></i></div><div class="p num ${cl}">${p>=0?'▲':'▼'} ${Math.abs(p).toFixed(2)}%</div></li>`};
-$('ixf').innerHTML=IXF.map(ixRow).join('');
+const ixfMsg=t=>{$('ixf').innerHTML=`<li style="display:block;color:var(--sub);font-size:14px">${t}</li>`;$('ixfl').textContent=''};ixfMsg('선물 값을 불러오는 중이에요');let FUTOK=false;
 $('ix').innerHTML=IX.map(ixRow).join('');
 (function(){const box=$('lvc');let cur=null;
   const ids={QQQ:'ixq',SPY:'ixspy',SOXX:'ixsoxx'};
@@ -2585,8 +2585,9 @@ function mkApply(M,lv){
     asOf:(kd(F.date)||d0)+' 미국 장',note:lv?`15분마다 CNN에서 자동으로 받아 와요(마지막 ${lt}).`:'매일 아침 CNN에서 자동으로 받아 온 값이에요.',src:[]};fgRender()}
   // indices
   if(Array.isArray(M.fut)&&M.fut.length){did++;
-    $('ixf').innerHTML=M.fut.filter(r=>N(r[1])&&N(r[2])).map(r=>ixRow([r[0],fmt(r[1]),+r[2]])).join('');
+    $('ixf').innerHTML=M.fut.filter(r=>N(r[1])&&N(r[2])).map(r=>ixRow([r[0],fmt(r[1]),+r[2]])).join('');FUTOK=true;
     const mt=/^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})$/.exec(String(M.made||''));if(mt){const k=new Date(Date.UTC(+mt[1],mt[2]-1,+mt[3],+mt[4],+mt[5])+9*3600e3);set('ixfl',`${k.getUTCMonth()+1}월 ${k.getUTCDate()}일 ${k.getUTCHours()}시 ${k.getUTCMinutes()}분 무렵`)}}
+  else if(!FUTOK)ixfMsg('지금은 선물 값을 받지 못했어요. 다음 자동 실행 때 다시 받아요.');
   if(Array.isArray(M.ix)&&M.ix.length){did++;
     const lis=[...$('ix').children].filter(li=>li.querySelector('.n'));
     M.ix.forEach(([n,v,p,cur])=>{if(!N(v)||!N(p))return;const kr=n==='코스피'||n==='코스닥';

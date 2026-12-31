@@ -25,6 +25,7 @@ def main():
     try:
         v, pv, vd = last2(D['^VIX'])
         vol = dict(v=rn(v), c=rn(v - pv), p=rn((v / pv - 1) * 100), date=vd)
+        vol['series'] = [rn(x) for x in D['^VIX'].dropna().tail(22)]  # 위젯의 VIX 한 달 그래프
         if '^VXN' in D:
             s = D['^VXN']
             vol['vxn'] = rn(s.iloc[-1], 1)
